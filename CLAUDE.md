@@ -10,11 +10,17 @@ explains most of what looks odd here:
 - There is **no `projects/` directory at the root**. The template does not run
   its own frame→design→build→verify→ship cycle on itself; it develops through
   the loop in `CONTRIBUTING.md`.
-- **Its own decision records live in `docs/decisions/` (13 DECs), not
-  `decisions/`.** A scaffolded instance keeps them at `decisions/`. Helpers
-  resolve this via `decisions_dir()` in `_lib.sh` — root wins, `docs/decisions/`
-  is the fallback. Anything new that reads DECs must use that helper, or it will
-  silently see nothing here.
+- **Its own decision records live in `docs/decisions/` as `SDT-NNN` (16), not
+  `decisions/` as `DEC-NNN`.** A scaffolded instance keeps its own at
+  `decisions/` as `DEC-NNN`, plus a copy of the template's `SDT-*` that its
+  AGENTS.md cites (SDT-016: the shared `DEC-` prefix made every template number
+  name two decisions in every instance). Helpers resolve the directory via
+  `decisions_dir()` and the prefix via `decisions_prefix()` in `_lib.sh` — root
+  wins, `docs/decisions/` is the fallback. Anything new that reads decisions
+  must use both, or it will silently see nothing here. **Cite a template
+  decision as `SDT-NNN` in anything shipped**; `DEC-NNN` there means the
+  instance's own. CHANGELOG and dated notes before v0.6.56 say DEC-NNN for the
+  same numbers.
 - **`just test` is not the test command.** That name is reserved for the app a
   user generates. The maintainer suite is `just template-selftest`.
 
@@ -28,7 +34,7 @@ just template-selftest    # THE test suite — scaffolds a throwaway repo in a t
                           # dir and runs init → full cycle → reports → audits.
                           # ~500 assertions. Must stay green.
 just validate             # schema gate (specs/patches/spikes) — exits non-zero
-just decisions-audit      # DEC structural lint + scope conflicts
+just decisions-audit      # decision (SDT/DEC) structural lint + scope conflicts
 just decisions-index      # regenerate docs/decisions/INDEX.md; --check for CI
 just cost-audit           # shipped specs must carry real build/verify tokens
 ```
@@ -57,7 +63,7 @@ cd ~/path/to/instance && /path/to/this/repo/scripts/roadmap.sh --json
 - **`justfile`** is thin dispatch — one recipe per script, no logic. `app.just`
   is the generated app's own recipes and is deliberately separate so a template
   update never clobbers them.
-- **`--json` is a contract (DEC-001)**, not a convenience. Every read command
+- **`--json` is a contract (SDT-001)**, not a convenience. Every read command
   emits `{schema_version, command, generated_at, data}`. Exit codes are load
   bearing: `0` ok, `1` gate failure, `2` usage error.
 - **Front-matter is the public API.** Specs, stages, briefs, DECs and handoffs
@@ -96,7 +102,7 @@ Per `CONTRIBUTING.md`, a change is not done until all four are true:
   defect (N=5). Corollary: **assert on the reader in `test.sh`, never on the
   field's presence** — asserting a slot exists is exactly what let three of those
   five pass CI for months.
-- **Verify claims against data before acting on them** (DEC-004 rule 1,
+- **Verify claims against data before acting on them** (SDT-004 rule 1,
   generalized). Numbers in `ROADMAP.md` and in script header comments have
   repeatedly turned out to be unsupported by the corpus. Run the count.
   `CHANGELOG.md` is the reliable record of what exists; `ROADMAP.md` is
@@ -119,7 +125,7 @@ Per `CONTRIBUTING.md`, a change is not done until all four are true:
   field existed it silently no-ops. Use **`upsert_frontmatter_scalar`** for any
   newly-added field, or a command will report "recorded" while writing nothing.
 - **The CHANGELOG drift guard requires the version in its own trailing
-  parenthetical** — `## 2026-08-13 — title (v0.6.39)`. `(DEC-011 Phase 1,
+  parenthetical** — `## 2026-08-13 — title (v0.6.39)`. `(SDT-011 Phase 1,
   v0.6.39)` does not match and fails the suite.
 - **`test.sh` runs under `set -euo pipefail`.** Piping a command that exits
   non-zero (any gate under test) sinks the whole pipeline regardless of what the

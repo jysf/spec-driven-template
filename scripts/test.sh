@@ -92,6 +92,33 @@ cd "$SCRATCH/repo"
 echo "${DIM}scratch: $SCRATCH${RESET}"
 echo ""
 
+# --- The template's own decisions are SDT-NNN, read through the prefix --------
+# SDT-016: they used to be DEC-NNN, and every instance numbers its own DEC-001
+# up, so each template number named two decisions in every instance. Run here,
+# on the unscaffolded copy, where decisions_dir() falls back to docs/decisions/.
+assert_eq "$(bash -c 'source scripts/_lib.sh; decisions_prefix')" "SDT" \
+    "decisions_prefix is SDT for the template's own docs/decisions/"
+n_sdt=$(find docs/decisions -maxdepth 1 -name 'SDT-*.md' | wc -l | tr -d ' ')
+n_old=$(find docs/decisions -maxdepth 1 -name 'DEC-*.md' | wc -l | tr -d ' ')
+assert_eq "$n_old" "0" "the template's own log has no DEC-NNN files left"
+[ "$n_sdt" -gt 0 ] || fail "no SDT-*.md in docs/decisions/"
+ta_rc=0; ta_out=$(./scripts/decisions-audit.sh 2>&1) || ta_rc=$?
+assert_eq "$ta_rc" "0" "decisions-audit passes on the template's own SDT log"
+case "$ta_out" in
+    *"across ${n_sdt} decision(s)"*) pass "decisions-audit reads all ${n_sdt} SDT decisions, not zero" ;;
+    *) fail "decisions-audit did not see the ${n_sdt} SDT decisions: ${ta_out}" ;;
+esac
+ti_rc=0; ti_out=$(./scripts/decisions-index.sh --check 2>&1) || ti_rc=$?
+assert_eq "$ti_rc" "0" "decisions-index --check: the template's INDEX.md is current"
+ti_json=$(./scripts/decisions-index.sh --json 2>/dev/null || true)
+case "$ti_json" in
+    *'"SDT-016"'*) pass "decisions-index lists the template's decisions by their SDT ids" ;;
+    *) fail "decisions-index --json has no SDT-016: ${ti_json}" ;;
+esac
+assert_eq "$(bash -c 'source scripts/_lib.sh; get_dec_title docs/decisions/SDT-016-*.md')" \
+    "the template's own decisions are SDT-NNN; DEC-NNN is always the instance's" \
+    "get_dec_title reads an '# SDT-NNN:' heading"
+
 # ============================================================
 # 1) init: happy path
 # ============================================================
@@ -132,9 +159,9 @@ case "$init_out" in
     *"[y/N]"*|*"Enter 1 or 2"*) fail "just init claude-only still prompted: ${init_out}" ;;
     *) pass "init: 'just init claude-only' runs without prompting" ;;
 esac
-# DEC-015: claude-only still scaffolds (instances use it) but says it's deprecated.
+# SDT-015: claude-only still scaffolds (instances use it) but says it's deprecated.
 case "$init_out" in
-    *"claude-only is deprecated (DEC-015)"*) pass "init: claude-only prints the DEC-015 deprecation notice" ;;
+    *"claude-only is deprecated (SDT-015)"*) pass "init: claude-only prints the SDT-015 deprecation notice" ;;
     *) fail "init claude-only did not print the deprecation notice: ${init_out}" ;;
 esac
 assert_file "AGENTS.md"
@@ -213,7 +240,23 @@ else
     pass "init removes dated feedback and sample reports"
 fi
 assert_file "feedback/_template.md"
-assert_file "docs/decisions/DEC-012-spike-lane.md"
+assert_file "docs/decisions/SDT-012-spike-lane.md"
+assert_eq "$(bash -c 'source scripts/_lib.sh; decisions_prefix')" "DEC" \
+    "decisions_prefix is DEC in an instance, beside the template's SDT copy"
+# Nothing the scaffold ships may cite a template decision as DEC-001..DEC-015:
+# in an instance that number is the instance's own decision (SDT-016). Allowed:
+# the template's own decisions (SDT-016 discusses the old ids), and the lines
+# that cite the seeded example DEC-001 or instance DECs on purpose.
+stale_dec=$(grep -rnE '(^|[^0-9A-Za-z])DEC-0(0[1-9]|1[0-5])([^0-9]|$)' \
+    AGENTS.md CLAUDE.md GETTING_STARTED.md FIRST_SESSION_PROMPTS.md README.md \
+    .repo-context.yaml justfile guidance projects docs scripts 2>/dev/null \
+    | grep -v '^scripts/test\.sh:' | grep -v '^docs/decisions/' | grep -v 'DEC-001, DEC-004' \
+    | grep -v 'and DEC-001, made' | grep -v 'the example `DEC-001`' || true)
+if [ -z "$stale_dec" ]; then
+    pass "the scaffold cites template decisions only as SDT-NNN"
+else
+    fail "the scaffold still cites a template decision as DEC-NNN: ${stale_dec}"
+fi
 assert_file "docs/USAGE.md"
 pass "init keeps the template DECs, the usage guides and the feedback template"
 # The constraint that existed only to be cited by the example DEC goes with it;
@@ -400,7 +443,7 @@ assert_no_file "projects/PROJ-001-example-mvp/specs/done/done"
 assert_cmd_fails "advance-cycle on archived spec fails" just advance-cycle SPEC-002 build
 
 # ============================================================
-# 6) review emits only repo-relative paths (DEC-001 Phase 3: `weekly-review`
+# 6) review emits only repo-relative paths (SDT-001 Phase 3: `weekly-review`
 #    is now `review`)
 # ============================================================
 review_out=$(just review 2>&1)
@@ -418,7 +461,7 @@ if printf '%s\n' "$review_out" | grep -qE "^- projects/PROJ-001-example-mvp/spec
 else
     fail "review: archived spec missing from output"
 fi
-# The old `weekly-review` name is GONE (breaking, DEC-001 Phase 3).
+# The old `weekly-review` name is GONE (breaking, SDT-001 Phase 3).
 assert_cmd_fails "just weekly-review is removed (consolidated to review)" just weekly-review
 
 # ============================================================
@@ -638,7 +681,7 @@ assert_file "$ARCHIVED_TIMELINE"
 assert_no_file "projects/PROJ-001-example-mvp/specs/SPEC-002-test-spec-timeline.md"
 
 # ============================================================
-# 15) just report status writes reports/daily/<date>-status.md (DEC-001 Phase 3:
+# 15) just report status writes reports/daily/<date>-status.md (SDT-001 Phase 3:
 #     `daily-status-report` is now `report status`)
 # ============================================================
 just report status >/dev/null 2>&1
@@ -646,7 +689,7 @@ status_snap="reports/daily/$(date +%Y-%m-%d)-status.md"
 assert_file "$status_snap"
 assert_contains "$status_snap" "^# Daily status - $(date +%Y-%m-%d)\$" \
     "report status header names the date"
-# The old `daily-status-report` name is GONE (breaking, DEC-001 Phase 3).
+# The old `daily-status-report` name is GONE (breaking, SDT-001 Phase 3).
 assert_cmd_fails "just daily-status-report is removed (consolidated to report status)" just daily-status-report
 
 # ============================================================
@@ -726,7 +769,7 @@ else
     fail "roadmap --json missing planned stages"
 fi
 
-# --- The DECLARED half of the roadmap (DEC-011) -----------------------------
+# --- The DECLARED half of the roadmap (SDT-011) -----------------------------
 # Absent by default: a brief with no roadmap: block emits an empty bucket, and
 # nothing else about the output changes.
 if printf '%s\n' "$roadmap_json" | grep -q '"declared":\[\]'; then
@@ -1718,7 +1761,7 @@ just validate >/dev/null 2>&1 \
     || fail "validate failing after activity removed"
 
 # ============================================================
-# --json: the structured-output contract (DEC-001 §2)
+# --json: the structured-output contract (SDT-001 §2)
 # ============================================================
 HAVE_PY3=0; command -v python3 >/dev/null 2>&1 && HAVE_PY3=1
 # Like json_ok, but for GATES: a gate exits non-zero by design when it finds
@@ -1773,7 +1816,7 @@ if just specs-by-stage --bogus >/dev/null 2>&1; then
     fail "specs-by-stage --bogus should have failed"
 else
     rc=$?
-    [ "$rc" = 2 ] && pass "usage error exits 2 (DEC-001 §2 contract)" \
+    [ "$rc" = 2 ] && pass "usage error exits 2 (SDT-001 §2 contract)" \
         || fail "usage error exit was ${rc}, expected 2"
 fi
 
@@ -1839,11 +1882,11 @@ else
 fi
 
 # ============================================================
-# DEC-007 (v0.6.1): app versioning scheme (calver default) + next-version
+# SDT-007 (v0.6.1): app versioning scheme (calver default) + next-version
 # ============================================================
 # The config ships with the calver default, and the guide exists.
 assert_contains ".repo-context.yaml" "^    scheme: calver" \
-    "repo-context ships spec.version.scheme: calver (DEC-007 default)"
+    "repo-context ships spec.version.scheme: calver (SDT-007 default)"
 assert_file "docs/versioning.md"
 assert_contains "docs/versioning.md" "template provenance" \
     "versioning.md draws the app-version vs VERSION-file distinction"
@@ -1874,10 +1917,10 @@ fi
 sed_inplace_portable 's/^    scheme: monotonic/    scheme: calver/' .repo-context.yaml
 # The release-spec points at next-version / the scheme, not a bare vX.Y.Z.
 assert_contains "projects/_templates/release-spec.md" "just next-version" \
-    "release-spec references just next-version (DEC-007)"
+    "release-spec references just next-version (SDT-007)"
 
 # ============================================================
-# DEC-008 (v0.6.4): build provenance stamp (just build-info)
+# SDT-008 (v0.6.4): build provenance stamp (just build-info)
 # ============================================================
 # build-info emits a provenance stamp: a non-empty ref line + the details. The
 # ref is a real git-describe when a repo is reachable and "unknown" otherwise —
@@ -1897,24 +1940,24 @@ if [ "$HAVE_PY3" = 1 ]; then
 fi
 # The release-spec pre-flight now requires build provenance, and the guide docs it.
 assert_contains "projects/_templates/release-spec.md" "build provenance" \
-    "release-spec pre-flight requires build provenance (DEC-008)"
+    "release-spec pre-flight requires build provenance (SDT-008)"
 assert_contains "docs/versioning.md" "Build provenance" \
-    "versioning.md documents build provenance + injection (DEC-008)"
+    "versioning.md documents build provenance + injection (SDT-008)"
 
 # ============================================================
 # Accomplishment-logging guidance survives init
 # ============================================================
 assert_contains "guidance/recommended-tools.md" "Accomplishment logging" \
     "recommended-tools documents accomplishment logging"
-# DEC-010 (coaching, not a wrapper): default-on brag, agent calls it directly.
+# SDT-010 (coaching, not a wrapper): default-on brag, agent calls it directly.
 assert_contains "guidance/recommended-tools.md" "on by default" \
-    "accomplishment logging is documented as on-by-default (DEC-010)"
+    "accomplishment logging is documented as on-by-default (SDT-010)"
 assert_contains "AGENTS.md" "brag add" \
-    "AGENTS ship step coaches calling brag directly (DEC-010)"
+    "AGENTS ship step coaches calling brag directly (SDT-010)"
 assert_contains ".repo-context.yaml" "^  accomplishments:" \
-    "repo-context declares the accomplishments config (DEC-010)"
+    "repo-context declares the accomplishments config (SDT-010)"
 assert_contains ".repo-context.yaml" "tool: brag" \
-    "default accomplishment tool is brag (DEC-010)"
+    "default accomplishment tool is brag (SDT-010)"
 # No wrapper: the log-win recipe / script were removed in v0.6.11.
 assert_cmd_fails "just log-win no longer exists (agent calls brag directly)" just log-win SPEC-002
 assert_no_file "scripts/log-accomplishment.sh"
@@ -2108,7 +2151,7 @@ fi
 rm -rf projects/PROJ-002-num-test
 
 # ============================================================
-# Patch lane (v0.5.21, DEC-003)
+# Patch lane (v0.5.21, SDT-003)
 # ============================================================
 assert_file "projects/_templates/patch.md"
 
@@ -2197,7 +2240,7 @@ assert_contains "$weekly_file" "## Patches" "report-weekly includes a Patches se
 rm -rf projects/PROJ-001-example-mvp/patches
 
 # ============================================================
-# Gate --json contracts (DEC-001 §2)
+# Gate --json contracts (SDT-001 §2)
 # ============================================================
 json_ok_gate "validate --json"    just validate --json
 if [ "$HAVE_PY3" = 1 ]; then
@@ -2228,7 +2271,7 @@ if [ "$HAVE_PY3" = 1 ]; then
 fi
 
 # ============================================================
-# Spike lane (v0.6.27, DEC-012)
+# Spike lane (v0.6.27, SDT-012)
 # ============================================================
 assert_file "projects/_templates/spike.md"
 
@@ -2305,7 +2348,7 @@ rm -f "$NOQ"
 just advance-cycle "$SPIKE_ID" land >/dev/null 2>&1
 assert_contains "$SPIKE_FILE" "cycle: land" "advance-cycle moves a spike spike->land"
 
-# THE TOOTH (DEC-012): a LANDED spike with a null outcome fails the gate. An
+# THE TOOTH (SDT-012): a LANDED spike with a null outcome fails the gate. An
 # un-landed spike is the exact failure this lane exists to prevent.
 assert_cmd_fails "validate fails a landed spike with a null spike.outcome" just validate
 
@@ -2376,7 +2419,7 @@ assert_cmd_fails "dash spikes: validate agrees the un-landed spike is invalid" j
 rm -f "$OPEN_SPIKE"
 rm -rf spikes
 
-# `spike` is a recognized project.activity (AGENTS.md §8 reserved it; DEC-012
+# `spike` is a recognized project.activity (AGENTS.md §8 reserved it; SDT-012
 # makes it official) — so it must NOT draw the unrecognized-activity advisory.
 act_probe=$(just validate 2>&1 || true)
 if printf '%s\n' "$act_probe" | grep -q "unrecognized project.activity"; then
@@ -2532,12 +2575,12 @@ assert_contains "projects/_templates/spec.md" "context contamination" \
     "spec agents block clarifies tier split isn't contamination (harvest #13)"
 
 # ============================================================
-# DEC-005 Phase 1: agent/cost config + graceful cost-audit
+# SDT-005 Phase 1: agent/cost config + graceful cost-audit
 # ============================================================
 assert_contains ".repo-context.yaml" "metering_source" \
-    ".repo-context.yaml carries the DEC-005 cost config"
+    ".repo-context.yaml carries the SDT-005 cost config"
 assert_contains ".repo-context.yaml" "default_model" \
-    ".repo-context.yaml carries the DEC-005 agent config"
+    ".repo-context.yaml carries the SDT-005 agent config"
 assert_file "docs/porting.md"
 
 # A shipped patch with no cost normally FAILS cost-audit (metering enforced)...
@@ -2548,7 +2591,7 @@ assert_cmd_fails "cost-audit enforces cost by default (metering_source subagent_
 # ...but with metering_source: none the gate is DISABLED (no token source).
 if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/metering_source: subagent_tokens/metering_source: none/' .repo-context.yaml; else sed -i 's/metering_source: subagent_tokens/metering_source: none/' .repo-context.yaml; fi
 if just cost-audit >/dev/null 2>&1; then
-    pass "cost-audit gate disabled when metering_source=none (DEC-005 non-Claude unblock)"
+    pass "cost-audit gate disabled when metering_source=none (SDT-005 non-Claude unblock)"
 else
     fail "cost-audit still failed with metering_source=none"
 fi
@@ -2556,7 +2599,7 @@ if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/metering_source: none/metering_s
 rm -rf projects/PROJ-001-example-mvp/patches
 
 # ============================================================
-# DEC-005 Phase 2: config-driven agents.* stamping + wording
+# SDT-005 Phase 2: config-driven agents.* stamping + wording
 # ============================================================
 # The example tier_map has design=opus, build=sonnet, so a scaffolded spec's
 # architect != implementer — proving tier_map is read (not the hardcoded
@@ -2585,7 +2628,7 @@ pimpl=$(awk '/^  implementer:/{print $2; exit}' "$P2P")
     && pass "new-patch stamps agents from tier_map.build" \
     || fail "patch implementer stamping wrong: $pimpl"
 rm -rf projects/PROJ-001-example-mvp/patches
-# Session wording generalized (DEC-005 §3): no 'Claude session' in AGENTS.
+# Session wording generalized (SDT-005 §3): no 'Claude session' in AGENTS.
 if grep -q "Claude session" AGENTS.md; then
     fail "AGENTS.md still says 'Claude session' (wording not generalized)"
 else
@@ -2593,12 +2636,12 @@ else
 fi
 
 # ============================================================
-# DEC-004 Phase 1: delegated-execution rules in AGENTS.md
+# SDT-004 Phase 1: delegated-execution rules in AGENTS.md
 # ============================================================
 assert_contains "AGENTS.md" "Delegated execution" \
     "AGENTS.md documents the delegated-execution sub-agent rules"
 assert_contains "AGENTS.md" "Reconcile over self-report" \
-    "AGENTS.md carries the reconcile-over-self-report rule (DEC-004)"
+    "AGENTS.md carries the reconcile-over-self-report rule (SDT-004)"
 # Rule 1 generalized beyond build output: a stale number in a doc is a
 # self-report by a past session, and four of them were acted on before anyone
 # checked the corpus.
@@ -2634,7 +2677,7 @@ just validate >/dev/null 2>&1 \
     || fail "validate broke after adding guidance/agents/"
 
 # ============================================================
-# DEC-004 Phase 2: dev-dep sanction (rule 4) + toolchain-brief slot (rule 5)
+# SDT-004 Phase 2: dev-dep sanction (rule 4) + toolchain-brief slot (rule 5)
 # ============================================================
 # Rule 5: the toolchain-brief slot ships and survives init.
 assert_file "guidance/toolchain-brief.md"
@@ -2644,11 +2687,11 @@ assert_contains "guidance/toolchain-brief.md" "Toolchain Brief" \
 # diagram surface it.
 assert_contains "AGENTS.md" "guidance/toolchain-brief\.md" \
     "AGENTS.md references the toolchain brief (During build + Pointers)"
-assert_contains "AGENTS.md" "toolchain-brief\.md.*DEC-004" \
-    "AGENTS.md dir diagram lists toolchain-brief.md (DEC-004)"
+assert_contains "AGENTS.md" "toolchain-brief\.md.*SDT-004" \
+    "AGENTS.md dir diagram lists toolchain-brief.md (SDT-004)"
 # The delegated-execution section now carries all five rules.
 assert_contains "AGENTS.md" "five rules keep" \
-    "delegated-execution section grows to five rules (DEC-004 Phase 2)"
+    "delegated-execution section grows to five rules (SDT-004 Phase 2)"
 # Rule 4: the deps constraint carves out the trivial DEV-only + DEC exception.
 assert_contains "guidance/constraints.yaml" "DEV-only dependency" \
     "deps constraint sanctions a trivial DEV-only dep in one build pass (rule 4)"
@@ -2656,7 +2699,7 @@ assert_contains "guidance/constraints.yaml" "top-level RUNTIME dependency" \
     "deps constraint scopes its hard gate to runtime deps (rule 4)"
 
 # ============================================================
-# DEC-006 (v0.5.29): release-spec template + runtime pre-flight
+# SDT-006 (v0.5.29): release-spec template + runtime pre-flight
 # ============================================================
 # The template ships in _templates and survives init.
 assert_file "projects/_templates/release-spec.md"
@@ -2669,7 +2712,7 @@ assert_contains "projects/_templates/release-spec.md" "Release cut is two-phase"
     "release-spec encodes the two-phase (reversible prep / irreversible cut) split"
 assert_contains "projects/_templates/release-spec.md" "prep-complete, cut-deferred" \
     "release-spec marks the session ship state honestly (harvest #6)"
-# All six generic categories are present (category-level, DEC-006).
+# All six generic categories are present (category-level, SDT-006).
 for cat in "tag integrity" "Artifact trust on a clean host" \
            "Distribution-channel trust" "Data isolation" \
            "Runtime smoke on a clean host" "Rollback"; do
@@ -2719,7 +2762,7 @@ rm -f "$REL_FILE" "$FLAG_FILE" \
     projects/PROJ-001-example-mvp/specs/SPEC-*-flag-release-timeline.md
 
 # ============================================================
-# DEC-001 Phase 3 (v0.6.0): the `report` namespace + `review` (breaking)
+# SDT-001 Phase 3 (v0.6.0): the `report` namespace + `review` (breaking)
 # ============================================================
 # The new namespace: daily / weekly / status all resolve.
 just report daily >/dev/null 2>&1 && pass "report daily works" || fail "report daily failed"
@@ -3213,7 +3256,7 @@ rm -f "$ID_DIR/${re_id}-other-branch.md" "$ID_DIR/${br_id}-mainline.md"
 
 assert_cmd_fails "id-audit rejects an unknown flag" just id-audit --bogus
 if just id-audit --bogus >/dev/null 2>&1; then ida_rc=0; else ida_rc=$?; fi
-assert_eq "$ida_rc" "2" "id-audit usage error exits 2 (DEC-001)"
+assert_eq "$ida_rc" "2" "id-audit usage error exits 2 (SDT-001)"
 git branch -q -D id-other >/dev/null 2>&1 || true
 
 # ============================================================
@@ -3769,6 +3812,94 @@ assert any(n["path"] == "AGENTS.md" for n in d["owned_changed_upstream"]), d
     fi
 fi
 rm -rf "$TU"
+
+# --- template-update migrates the template's decisions to SDT-NNN (SDT-016) --
+# Until 0.6.56 every instance carried the template's decisions as
+# docs/decisions/DEC-NNN, beside its own decisions/DEC-NNN. The update must add
+# the SDT copies, delete a legacy copy only when it is exactly what the template
+# shipped, update the never-managed INDEX.md, and point at AGENTS.md lines the
+# template wrote that still cite DEC-NNN, never at the instance's own lines.
+SM=$(mktemp -d 2>/dev/null || mktemp -d -t template-update-sdt)
+SM_T="$SM/template"; SM_I="$SM/instance"
+mkdir -p "$SM_T/scripts" "$SM_T/docs/decisions" "$SM_T/variants/claude-plus-agents/projects/_templates"
+cp "$TEMPLATE_ROOT/scripts/_lib.sh" "$TEMPLATE_ROOT/scripts/template-update.sh" "$SM_T/scripts/"
+printf '# DEC-001: one\n' > "$SM_T/docs/decisions/DEC-001-one.md"
+printf '# DEC-002: two\n' > "$SM_T/docs/decisions/DEC-002-two.md"
+printf '| [DEC-001](DEC-001-one.md) | older |\n' > "$SM_T/docs/decisions/INDEX.md"
+printf '# AGENTS\n- delegate per DEC-001 rule 1\n- shared line\n' > "$SM_T/variants/claude-plus-agents/AGENTS.md"
+printf '# handoff\n' > "$SM_T/variants/claude-plus-agents/projects/_templates/handoff.md"
+echo 1.0.0 > "$SM_T/VERSION"
+# (A seed commit first: on a root commit the base search has no parent to stop
+# at and falls back to the commit that set the version.)
+tug "$SM_T" init -q && tug "$SM_T" commit -q --allow-empty -m seed
+tug "$SM_T" add -A && tug "$SM_T" commit -q -m v1-early
+# A later 1.0.0 commit regenerates INDEX.md; the instance keeps the earlier one
+# (irradiance's case), so its copy differs from the base yet is still shipped.
+printf '| [DEC-001](DEC-001-one.md) |\n' > "$SM_T/docs/decisions/INDEX.md"
+printf '# handoff, final 1.0.0\n' > "$SM_T/variants/claude-plus-agents/projects/_templates/handoff.md"
+tug "$SM_T" add -A && tug "$SM_T" commit -q -m v1
+# The instance: DEC-001 copy untouched, DEC-002 copy edited, and an AGENTS.md
+# that keeps the template's line and adds one citing ITS OWN DEC-002.
+mkdir -p "$SM_I/docs/decisions" "$SM_I/scripts" "$SM_I/projects/_templates"
+cp "$SM_T"/docs/decisions/* "$SM_I/docs/decisions/"
+printf '# DEC-002: two, edited here\n' > "$SM_I/docs/decisions/DEC-002-two.md"
+printf '| [DEC-001](DEC-001-one.md) | older |\n' > "$SM_I/docs/decisions/INDEX.md"
+cp "$SM_T/scripts/_lib.sh" "$SM_I/scripts/"
+cp "$SM_T/variants/claude-plus-agents/projects/_templates/handoff.md" "$SM_I/projects/_templates/"
+printf '# AGENTS\n- our store is DEC-002\n- delegate per DEC-001 rule 1\n- shared line\n' > "$SM_I/AGENTS.md"
+echo claude-plus-agents > "$SM_I/.variant"; cp "$SM_T/VERSION" "$SM_I/"
+tug "$SM_I" init -q && tug "$SM_I" add -A && tug "$SM_I" commit -q -m scaffold
+# Template 1.1.0: the decisions become SDT-NNN.
+tug "$SM_T" mv docs/decisions/DEC-001-one.md docs/decisions/SDT-001-one.md
+tug "$SM_T" mv docs/decisions/DEC-002-two.md docs/decisions/SDT-002-two.md
+printf '# SDT-001: one\n' > "$SM_T/docs/decisions/SDT-001-one.md"
+printf '# SDT-002: two\n' > "$SM_T/docs/decisions/SDT-002-two.md"
+printf '| [SDT-001](SDT-001-one.md) |\n' > "$SM_T/docs/decisions/INDEX.md"
+printf '# AGENTS\n- delegate per SDT-001 rule 1\n- shared line\n' > "$SM_T/variants/claude-plus-agents/AGENTS.md"
+echo 1.1.0 > "$SM_T/VERSION"
+tug "$SM_T" add -A && tug "$SM_T" commit -q -m v1.1
+SM_RUN="$SM_T/scripts/template-update.sh"
+sm_rc=0; sm_out=$("$SM_RUN" "$SM_I" 2>&1) || sm_rc=$?
+assert_eq "$sm_rc" "0" "template-update dry run over the SDT rename exits 0"
+for want in "add       docs/decisions/SDT-001-one.md" "add       docs/decisions/SDT-002-two.md" \
+            "retire    docs/decisions/DEC-001-one.md" "removed   docs/decisions/DEC-002-two.md" \
+            "update    docs/decisions/INDEX.md" "AGENTS.md:3"; do
+    case "$sm_out" in
+        *"$want"*) : ;;
+        *) fail "template-update SDT migration missing '${want}': ${sm_out}" ;;
+    esac
+done
+pass "template-update adds SDT-*, retires the shipped DEC-* copy, keeps an edited one, updates an older shipped INDEX.md"
+case "$sm_out" in
+    *"AGENTS.md:2"*) fail "template-update flagged the instance's own DEC citation: ${sm_out}" ;;
+    *) pass "template-update flags only template-written DEC citations, not the instance's own" ;;
+esac
+tug "$SM_I" status --porcelain | grep -q . && fail "template-update SDT dry run wrote to the instance"
+sm_rc=0; "$SM_RUN" --apply "$SM_I" >/dev/null 2>&1 || sm_rc=$?
+assert_eq "$sm_rc" "0" "template-update --apply completes the SDT migration"
+if [ ! -e "$SM_I/docs/decisions/DEC-001-one.md" ] && [ -f "$SM_I/docs/decisions/DEC-002-two.md" ] \
+   && grep -q '^# SDT-001: one$' "$SM_I/docs/decisions/SDT-001-one.md" \
+   && grep -q 'SDT-001' "$SM_I/docs/decisions/INDEX.md" \
+   && grep -q 'delegate per DEC-001' "$SM_I/AGENTS.md" \
+   && [ "$(cat "$SM_I/VERSION")" = "1.1.0" ]; then
+    pass "--apply deletes only the unedited legacy copy and never writes AGENTS.md"
+else
+    fail "SDT migration --apply left: $(cd "$SM_I" && find docs -type f | sort | tr '\n' ' '); VERSION $(cat "$SM_I/VERSION")"
+fi
+if [ "$HAVE_PY3" = 1 ]; then
+    tug "$SM_I" reset -q --hard HEAD && tug "$SM_I" clean -fdq
+    if "$SM_RUN" --json "$SM_I" 2>/dev/null | python3 -c '
+import json, sys
+d = json.load(sys.stdin)["data"]
+assert d["counts"]["retire"] == 1, d["counts"]
+assert d["stale_template_citations"] == [{"path": "AGENTS.md", "line": 3}], d["stale_template_citations"]
+' 2>/dev/null; then
+        pass "template-update --json counts retire and lists stale template citations"
+    else
+        fail "template-update --json SDT fields: $("$SM_RUN" --json "$SM_I" 2>&1 || true)"
+    fi
+fi
+rm -rf "$SM"
 # In an instance (this scratch repo) there is no template to update from.
 tu_out=$(just template-update "$PWD" 2>&1 || true)
 case "$tu_out" in
@@ -3777,7 +3908,7 @@ case "$tu_out" in
 esac
 
 # ============================================================
-# claude-plus-agents variant — handoff / handback (v0.6.28, DEC-005)
+# claude-plus-agents variant — handoff / handback (v0.6.28, SDT-005)
 #
 # Until now the suite ONLY ever scaffolded claude-only, so the entire
 # plus-agents variant — handoffs included — shipped with zero coverage. This
@@ -3793,14 +3924,14 @@ rm -rf "$PA_SCRATCH/repo/.git"
 # its own coverage). cd back to the primary scratch when done.
 cd "$PA_SCRATCH/repo"
 # The interactive path: pick, then confirm. An empty answer (Enter) takes the
-# default, which is claude-plus-agents since DEC-015.
+# default, which is claude-plus-agents since SDT-015.
 pa_init_out=$(printf "\ny\n" | just init 2>&1) || fail "just init (claude-plus-agents) exited non-zero: ${pa_init_out}"
 case "$pa_init_out" in
     *"You chose: claude-plus-agents"*) pass "init echoes the chosen variant before confirming" ;;
     *) fail "init did not echo the chosen variant: ${pa_init_out}" ;;
 esac
 case "$pa_init_out" in
-    *"deprecated (DEC-015)"*) fail "init printed the claude-only deprecation notice for claude-plus-agents" ;;
+    *"deprecated (SDT-015)"*) fail "init printed the claude-only deprecation notice for claude-plus-agents" ;;
     *) pass "init: Enter at the variant prompt picks claude-plus-agents, with no deprecation notice" ;;
 esac
 if [ "$(cat .variant 2>/dev/null)" = "claude-plus-agents" ]; then
@@ -3850,7 +3981,7 @@ if grep -q '__[A-Z_]*__' "$HB"; then
 else
     pass "new-handoff substitutes every __TOKEN__ placeholder"
 fi
-# to_agent comes from tier_map.<cycle> (DEC-005) — build and verify differ by default.
+# to_agent comes from tier_map.<cycle> (SDT-005) — build and verify differ by default.
 if grep -q "to_agent: claude-sonnet-4-6" "$HB"; then
     pass "build handoff picks to_agent from tier_map.build"
 else

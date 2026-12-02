@@ -116,6 +116,9 @@ managed_files() {
                 p != "scripts/instances-diff.sh" && p != "scripts/template-update.sh" &&
                 p != "scripts/init.sh") ip = p
             else if (p == "justfile") ip = p
+            # The template decisions: cited by the scaffolded AGENTS.md and
+            # _templates as SDT-NNN, so the instance carries the copy they cite.
+            else if (p ~ /^docs\/decisions\/SDT-[0-9]+[^\/]*\.md$/ || p == "docs/decisions/INDEX.md") ip = p
             else if (index(p, v) == 1) {
                 r = substr(p, length(v) + 1)
                 if (r ~ /^projects\/_templates\//) ip = r
@@ -323,6 +326,56 @@ if [ -n "$HOLD_REASON" ]; then
     mv "$WORK/plan3.tsv" "$WORK/plan2.tsv"
 fi
 
+# --- the template's decisions before they were SDT-NNN -------------------------
+# Until 0.6.56 the template's own decisions were DEC-NNN, and every instance got
+# a copy in docs/decisions/ that nothing updated — beside its own DEC-NNN in
+# decisions/, so each template number named two decisions. Those copies are now
+# the SDT-NNN files above. A legacy copy that is byte-for-byte some version the
+# template shipped is retired (deleted on --apply); an edited one is left in
+# place and reported. The same test lets a stale docs/decisions/INDEX.md update
+# even though no base ever managed it.
+tg log --format= --raw --no-abbrev HEAD -- docs/decisions/ 2>/dev/null \
+    | awk '$1 ~ /^:/ { if ($3 !~ /^0+$/) print $3; if ($4 !~ /^0+$/) print $4 }' \
+    | sort -u > "$WORK/dec-blobs.txt"
+shipped_dec_blob() { grep -qxF "$1" "$WORK/dec-blobs.txt"; }
+: > "$WORK/legacy.tsv"
+while IFS="$(printf '\t')" read -r a p hpath bpath mode; do
+    # A copy that is exactly some version the template shipped was never edited
+    # here, whatever the base says (INDEX.md is generated, so a three-way merge
+    # of it only manufactures conflicts — irradiance's did).
+    case "$a:$p" in
+        diverged:docs/decisions/*|differs:docs/decisions/*|kept:docs/decisions/*|merge:docs/decisions/*|conflict:docs/decisions/*)
+            shipped_dec_blob "$(git hash-object "${INST}/${p}")" && a="update" ;;
+    esac
+    printf '%s\t%s\t%s\t%s\t%s\n' "$a" "$p" "$hpath" "$bpath" "$mode" >> "$WORK/legacy.tsv"
+done < "$WORK/plan2.tsv"
+for f in "${INST}"/docs/decisions/DEC-*.md; do
+    [ -f "$f" ] || continue
+    p="docs/decisions/$(basename "$f")"
+    if shipped_dec_blob "$(git hash-object "$f")"; then
+        printf 'retire\t%s\t-\t-\t-\n' "$p" >> "$WORK/legacy.tsv"
+    else
+        printf 'removed\t%s\t-\t-\t-\n' "$p" >> "$WORK/legacy.tsv"
+    fi
+done
+mv "$WORK/legacy.tsv" "$WORK/plan2.tsv"
+
+# Instance-owned files never get written, so their template-authored lines can
+# still cite the template's decisions by their old DEC-NNN ids. A line counts
+# only if the template shipped it verbatim (in any version of that variant
+# file), so the instance's own DEC citations are never flagged.
+: > "$WORK/stale-cites.tsv"
+for o in $OWNED; do
+    [ -f "${INST}/${o}" ] || continue
+    tg log --format=%H HEAD -- "variants/${VARIANT}/${o}" 2>/dev/null \
+        | while IFS= read -r c; do tg show "${c}:variants/${VARIANT}/${o}" 2>/dev/null || true; done \
+        > "$WORK/shipped-lines.txt"
+    awk -v o="$o" '
+        NR == FNR { shipped[$0] = 1; next }
+        /DEC-0(0[1-9]|1[0-5])([^0-9]|$)/ && ($0 in shipped) { printf "%s\t%d\n", o, FNR }
+    ' "$WORK/shipped-lines.txt" "${INST}/${o}" >> "$WORK/stale-cites.tsv"
+done
+
 # Owned files the template changed since the base.
 : > "$WORK/notice.tsv"
 if [ -n "$BASE_REV" ]; then
@@ -357,6 +410,9 @@ if [ "$APPLY" = 1 ]; then
                 cp "$WORK/merged/${p}" "${INST}/${p}"
                 [ "$mode" = "100755" ] && chmod +x "${INST}/${p}"
                 ;;
+            retire)
+                rm -f "${INST}/${p}"
+                ;;
         esac
     done < "$WORK/plan2.tsv"
     # VERSION is the base for the next run, so it moves only when the update is
@@ -370,7 +426,7 @@ if [ "$APPLY" = 1 ]; then
 fi
 
 # --- report ------------------------------------------------------------------
-ACTIONS="update add merge take conflict held kept deleted removed diverged differs current"
+ACTIONS="update add retire merge take conflict held kept deleted removed diverged differs current"
 if [ "$JSON_OUT" = 1 ]; then
     files=()
     while IFS="$(printf '\t')" read -r a p _ _ _; do
@@ -385,6 +441,11 @@ if [ "$JSON_OUT" = 1 ]; then
         notices+=("$(json_obj path "$(json_qs "$o")" \
             review "$(json_qs "git -C ${TPL} diff ${BASE_REV:0:12} ${HEAD_REV:0:12} -- ${tp}")")")
     done < "$WORK/notice.tsv"
+    cites=()
+    while IFS="$(printf '\t')" read -r o ln; do
+        [ -n "$o" ] || continue
+        cites+=("$(json_obj path "$(json_qs "$o")" line "$ln")")
+    done < "$WORK/stale-cites.tsv"
     counts=()
     for a in $ACTIONS; do counts+=("$a" "$(count "$a")"); done
     json_emit template-update "$(json_obj \
@@ -398,7 +459,8 @@ if [ "$JSON_OUT" = 1 ]; then
         scripts_held "$([ -n "$HOLD_REASON" ] && json_qs "$HOLD_REASON" || echo null)" \
         counts "$(json_obj "${counts[@]}")" \
         files "$(json_arr ${files[@]+"${files[@]}"})" \
-        owned_changed_upstream "$(json_arr ${notices[@]+"${notices[@]}"})")"
+        owned_changed_upstream "$(json_arr ${notices[@]+"${notices[@]}"})" \
+        stale_template_citations "$(json_arr ${cites[@]+"${cites[@]}"})")"
     [ "$APPLIED" = 1 ] && [ "$VERSION_BUMPED" = 0 ] && exit 1
     exit 0
 fi
@@ -416,6 +478,7 @@ describe() {
     case "$1" in
         update)   echo "unedited since ${BASE_VERSION} — replaced with the template's copy" ;;
         add)      echo "new in the template" ;;
+        retire)   echo "the template's decision under its old DEC-NNN name, now SDT-NNN — deleted" ;;
         merge)    echo "edited here and upstream — merged cleanly" ;;
         conflict) echo "edited here and upstream — conflicts; NOT applied" ;;
         held)     echo "held back: scripts and justfile move together (see below)" ;;
@@ -434,7 +497,7 @@ for a in $ACTIONS; do
     printf "  %-9s %3d  ${DIM}%s${RESET}\n" "$a" "$n" "$(describe "$a")"
 done
 echo ""
-for a in update add merge take conflict held removed diverged differs; do
+for a in update add retire merge take conflict held removed diverged differs; do
     awk -F'\t' -v a="$a" '$1 == a { printf "  %-9s %s\n", a, $2 }' "$WORK/plan2.tsv"
 done
 if [ -n "$HOLD_REASON" ]; then
@@ -455,6 +518,12 @@ if [ -s "$WORK/notice.tsv" ]; then
     while IFS="$(printf '\t')" read -r o tp; do
         echo "    ${o}   ${DIM}git -C ${TPL} diff ${BASE_REV:0:7} ${HEAD_REV:0:7} -- ${tp}${RESET}"
     done < "$WORK/notice.tsv"
+fi
+if [ -s "$WORK/stale-cites.tsv" ]; then
+    echo ""
+    echo "  ${BOLD}Template decisions are SDT-NNN now${RESET} ${DIM}(your DEC-NNN are only your own decisions/)${RESET}"
+    echo "    ${DIM}These lines came from the template and still cite one as DEC-NNN; change it to SDT-NNN:${RESET}"
+    awk -F'\t' '{ printf "    %s:%s\n", $1, $2 }' "$WORK/stale-cites.tsv"
 fi
 echo ""
 if [ "$APPLIED" = 1 ]; then

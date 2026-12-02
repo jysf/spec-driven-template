@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-010
+  id: SDT-010
   type: decision
   confidence: 0.8
 status: accepted            # proposed | accepted | superseded
@@ -15,7 +15,7 @@ affected_scope:
 tags: [architecture, value, accomplishments, brag, ship]
 ---
 
-# DEC-010: accomplishment logging on by default (via `brag`)
+# SDT-010: accomplishment logging on by default (via `brag`)
 
 > **This is the template's own decision log** (meta). **Status: accepted —
 > shipped in v0.6.10, simplified in v0.6.11.** Reverses the earlier "keep it out
@@ -89,4 +89,4 @@ and it is **coaching, not machinery**: the agent calls the tool directly.
    wrapper.
 2. **MCP-first for delegated agents** — when a build/verify sub-agent ships, is
    `brag mcp` the cleaner path than shelling out to the CLI? Revisit with the
-   sub-agent delegation work (DEC-004).
+   sub-agent delegation work (SDT-004).

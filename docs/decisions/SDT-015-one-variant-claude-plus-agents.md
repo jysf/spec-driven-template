@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-015
+  id: SDT-015
   type: decision
   confidence: 0.7
 status: accepted            # proposed | accepted | superseded
@@ -19,7 +19,7 @@ affected_scope:
 tags: [architecture, variants, delegation, handoff, scaffold]
 ---
 
-# DEC-015: new instances use claude-plus-agents; claude-only is deprecated
+# SDT-015: new instances use claude-plus-agents; claude-only is deprecated
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant. **Accepted 2026-11-10.**
@@ -54,7 +54,7 @@ And the handoff earns its cost even when every agent is Claude:
 - **Verify stays independent** of the build session, which AGENTS.md already
   requires for patches and which is the one discipline the dogfood showed
   catches defects.
-- **Cost is measured per cycle by the agent that ran it** (DEC-013), with the
+- **Cost is measured per cycle by the agent that ran it** (SDT-013), with the
   model that actually ran (`handback.agent`) and how it was measured
   (`handback.basis`). In claude-only, cost comes from one session's memory.
 - **Every verify outcome is on record** (`handback.verdict`, `verify_rounds`).

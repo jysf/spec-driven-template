@@ -78,7 +78,7 @@ One session plays every role, with the build context folded into each spec's
 `## Implementation Context` section and no handoffs. It still scaffolds (`just
 init claude-only` prints a notice) and existing instances keep getting fixes
 through `just template-update`, but new projects should not start on it. See
-[DEC-015](docs/decisions/DEC-015-one-variant-claude-plus-agents.md).
+[SDT-015](docs/decisions/SDT-015-one-variant-claude-plus-agents.md).
 
 The two share every script and 31 of their 45 common files; claude-plus-agents
 adds the handoff template.
@@ -106,12 +106,12 @@ Run `just --list` to see everything. The main ones:
 | `just pr-body SPEC-NNN [CYCLE]` | Print a spec PR's description from front-matter and the diff: project, stage, handoffs, DECs referenced and new, and the constraints whose paths the diff touches. For `gh pr create --body "$(just pr-body SPEC-NNN build)"`; `--base REF`, `--json` |
 | `just close-project PROJ-NNN` | Close a project: refuses on in-flight specs (when claiming `shipped`), an empty reflection, or undisposed signals; stamps `shipped_at`; prints the cost/value/decision rollup. `--dry-run`, `--json` |
 | `just specs-by-stage` | Flat ledger of every spec by stage (all projects); `--active` or `PROJ-NNN` to scope |
-| `just decisions-audit` | Lint `DEC-*` files + warn on scope conflicts; `--changed` flags decisions governing pending edits |
+| `just decisions-audit` | Lint `DEC-*` files (the template's own `SDT-*` when run here) + warn on scope conflicts; `--changed` flags decisions governing pending edits |
 | `just decisions-index` | Regenerate `decisions/INDEX.md` (id · title · confidence · status · project · supersedes); `--check` fails if stale, `--json` for the typed surface |
 | `just id-audit` | Fail if one artifact id (SPEC/STAGE/PATCH/SPIKE/HANDOFF/DEC) is used by two different artifacts across this checkout, other worktrees and local branches; collisions already renumbered are listed but pass; `--json` |
 | `just cost-audit` | Fail if any shipped spec is missing real build/verify cost (`tokens_total`); same check the CI `cost-data` job runs |
 | `just validate` | Fail if any spec's front-matter is missing required structural fields or has invalid enums, or if any front matter under `projects/` or `decisions/` does not parse as YAML (ruby when installed, else a weaker bash check; the schema gate, see `docs/schema-reference.md`) |
-| `just template-update <instance>` | Maintainers, from the template repo: update an instance's template-managed files to this version — unedited files replaced, edited ones three-way merged, conflicts never written (drafts saved elsewhere; `--take PATH` after review). Dry run by default; `--apply`, `--base X.Y.Z`, `--json` |
+| `just template-update <instance>` | Maintainers, from the template repo: update an instance's template-managed files to this version — unedited files replaced, edited ones three-way merged, conflicts never written (drafts saved elsewhere; `--take PATH` after review). Retires the pre-0.6.56 `docs/decisions/DEC-*` copy of the template's decisions (now `SDT-*`) and lists AGENTS.md lines still citing them as `DEC-NNN`. Dry run by default; `--apply`, `--base X.Y.Z`, `--json` |
 | `just template-version` | Print the spec-driven template version (the version your repo was scaffolded from); `--json` for machine-readable |
 | `just next-version` | Suggest this app's next release version per its scheme (default CalVer `vYYYY.MM.PATCH`); `--json` |
 | `just build-info` | Build provenance stamp — a `git describe` ref + commit + dirty flag, to bake into the artifact so a build traces back to source; `--json` |

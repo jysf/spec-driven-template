@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-003
+  id: SDT-003
   type: decision
   confidence: 0.8
 status: accepted            # proposed | accepted | superseded
@@ -18,7 +18,7 @@ affected_scope:
 tags: [architecture, process, methodology, patch-lane, cli]
 ---
 
-# DEC-003: a lightweight "patch" lane for fixes to shipped behavior
+# SDT-003: a lightweight "patch" lane for fixes to shipped behavior
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant. **Accepted 2026-06-27.**

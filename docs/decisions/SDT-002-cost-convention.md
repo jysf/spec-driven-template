@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-002
+  id: SDT-002
   type: decision
   confidence: 0.7
 status: proposed            # proposed | accepted | superseded
@@ -16,10 +16,10 @@ affected_scope:
 tags: [architecture, cost, schema, contextcore, otel, upstream]
 ---
 
-# DEC-002: Formalize `cost.*` as a template extension + propose a cost convention upstream
+# SDT-002: Formalize `cost.*` as a template extension + propose a cost convention upstream
 
 > Template meta-decision. **Status: proposed** — a fleshed-out proposal for
-> review. Builds on [DEC-001](DEC-001-interface-contract.md) (front-matter as
+> review. Builds on [SDT-001](SDT-001-interface-contract.md) (front-matter as
 > the public API; `--json` shaped with ContextCore/OTel attribute names).
 
 ## Context
@@ -50,7 +50,7 @@ contribution that makes a cost convention submittable.
 
 Promote the per-spec `cost` block (today documented inline in `spec.md` /
 `docs/cost-tracking.md`) to a **named, versioned convention** in the schema
-reference from DEC-001 §1, clearly flagged as a template extension (no
+reference from SDT-001 §1, clearly flagged as a template extension (no
 ContextCore/OTel collision). Canonical shape:
 
 **Measured facts (what actually happened):**
@@ -73,7 +73,7 @@ ContextCore/OTel collision). Canonical shape:
 
 **Rollup (per spec):** `cost.totals.{tokens_total, estimated_usd, session_count}`.
 
-The `cost-audit` gate (DEC-001 §2 exit codes) enforces a real `tokens_total` on
+The `cost-audit` gate (SDT-001 §2 exit codes) enforces a real `tokens_total` on
 metered cycles; `--json` emits the above under a `cost.*`-namespaced payload.
 
 ### 2. Upstream proposal: a cost/spend convention for ContextCore (and via it, OTel)
@@ -105,16 +105,16 @@ lacks — both are *governance/process* contributions:
 - **The template as ContextCore's zero-dependency on-ramp.** CC's entry cost is
   a k8s + Tempo/Loki/Mimir/Grafana stack. The template is markdown + bash, no
   infra. Position it as the lightweight authoring front-end that *graduates*
-  into CC: a thin exporter maps the template's DEC-001 `--json` → OTel spans
+  into CC: a thin exporter maps the template's SDT-001 `--json` → OTel spans
   (CC's README already promises this path; the exporter makes it real). This is
-  its own future decision (depends on DEC-001 Phase 1–2), tracked here so the
+  its own future decision (depends on SDT-001 Phase 1–2), tracked here so the
   intent isn't lost.
 
-## Relationship to DEC-001
+## Relationship to SDT-001
 
-DEC-002 does not block DEC-001. `cost.*` is already part of the DEC-001 schema;
+SDT-002 does not block SDT-001. `cost.*` is already part of the SDT-001 schema;
 this decision (a) formalizes/versions it and (b) opens the upstream + exporter
-tracks. Implementation order: DEC-001 Phase 1 (schema doc + `--json`) lands the
+tracks. Implementation order: SDT-001 Phase 1 (schema doc + `--json`) lands the
 `cost.*` shape; the upstream proposal and the exporter are separate, later work.
 
 ## Open questions

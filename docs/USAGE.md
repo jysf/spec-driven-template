@@ -105,7 +105,7 @@ just archive-patch PATCH-001                            # → patches/done/
 Patches are first-class: `just validate`, `just cost-audit` (metered on
 `patch`+`verify`), and `just status` all recognize them. **Guardrail:** if the
 change adds a command/flag or needs its own design exploration, it's a spec, not
-a patch. Rationale + full contract: `docs/decisions/DEC-003-patch-lane.md`.
+a patch. Rationale + full contract: `docs/decisions/SDT-003-patch-lane.md`.
 
 ## The spike lane (bounded exploration)
 
@@ -135,7 +135,7 @@ aimed at its only real failure mode.
 
 Spikes live at the **repo root** (`spikes/`), not under a project: a spike
 often precedes any project. Rationale + the graduation contract:
-`docs/decisions/DEC-012-spike-lane.md`.
+`docs/decisions/SDT-012-spike-lane.md`.
 
 ## Decisions and guardrails
 

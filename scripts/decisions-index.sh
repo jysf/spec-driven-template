@@ -61,7 +61,7 @@ if [ "${#decs[@]}" -eq 0 ]; then
         info "decisions-index: no decisions and no ${INDEX_FILE#"${REPO_ROOT}/"} yet — nothing to keep in sync."
         exit 0
     fi
-    die "no DEC-*.md files found in ${DECISIONS_DIR#"${REPO_ROOT}/"}/ — nothing to index."
+    die "no $(decisions_prefix)-*.md files found in ${DECISIONS_DIR#"${REPO_ROOT}/"}/ — nothing to index."
 fi
 
 # Escape the pipe so a title containing one can't break the table row.
@@ -134,7 +134,7 @@ render_index() {
     fi
 }
 
-# --- JSON output (DEC-001 §2) ------------------------------------------------
+# --- JSON output (SDT-001 §2) ------------------------------------------------
 # The same rows the markdown carries, plus `affected_scope`. The scope list is
 # deliberately absent from the human table (unreadable at 86 rows) but belongs
 # here: width costs nothing in a machine surface, and it is the edge a future

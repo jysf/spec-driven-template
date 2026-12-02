@@ -28,7 +28,7 @@ just status      # empty until your first project exists
 Explore the files. Read `AGENTS.md` and `docs/CONTEXTCORE_ALIGNMENT.md`, and
 skim `projects/_templates/` for the shape of a brief, stage, spec and handoff.
 Then come back. (`init` removed the template's example project and example DEC,
-so PROJ-001 and DEC-001 are free for your own.)
+so PROJ-001 and SDT-001 are free for your own.)
 
 ---
 
@@ -226,7 +226,7 @@ go further — reach for them when they apply:
   clear business goal (an experiment, a personal tool), use a *proxy* (does the
   headline capability work end-to-end; time-to-first-ship) or mark it exploratory
   with a learning goal — an honest "no business metric yet — success is X works"
-  beats a forced number. (Still settling — see `docs/decisions/DEC-009`.)
+  beats a forced number. (Still settling — see `docs/decisions/SDT-009`.)
 - **Fixes vs features:** a bounded fix to shipped behavior is a **patch**
   (`just new-patch`) — collapsed patch→verify→ship, keeps independent verify + a DEC.
 - **Cutting a release:** `just new-release-spec "vX" STAGE-NNN` scaffolds a release

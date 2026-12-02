@@ -46,7 +46,7 @@ lint/format commands.]
 assume-absent — e.g. `@testing-library/user-event` IS installed (import it, don't
 reach for `fireEvent`); `msw` handles network mocks. This is the list that
 prevents the sanctioned-but-unnecessary dev-dep add (see the deps constraint /
-DEC-004 rule 4).]
+SDT-004 rule 4).]
 
 ## Known gotchas
 

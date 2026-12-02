@@ -3,7 +3,7 @@
 #
 #   just init                       # interactive: pick a variant, then confirm
 #   just init claude-plus-agents    # non-interactive, scriptable
-#   just init claude-only           # deprecated (DEC-015); still works
+#   just init claude-only           # deprecated (SDT-015); still works
 #
 # Init is one-shot: it copies variants/<name>/ over the root and deletes
 # variants/, so the choice cannot be re-made from inside the tool. It used to
@@ -15,7 +15,7 @@
 #     from stdin (the fresh-history offer is skipped too, since answering it
 #     rewrites the history you would restore from).
 #
-# New instances use claude-plus-agents (DEC-015): it is listed first and is the
+# New instances use claude-plus-agents (SDT-015): it is listed first and is the
 # default on Enter. claude-only still scaffolds, with a notice, because existing
 # instances use it and template-update serves them from variants/claude-only.
 #
@@ -31,7 +31,7 @@ usage() {
 }
 
 deprecation_notice() {
-    echo "⚠  claude-only is deprecated (DEC-015). New projects should use" >&2
+    echo "⚠  claude-only is deprecated (SDT-015). New projects should use" >&2
     echo "   claude-plus-agents: same cycle and scripts, plus a handoff per build" >&2
     echo "   and verify, which works with Claude as every agent. Continuing." >&2
 }

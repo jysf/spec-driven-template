@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-013
+  id: SDT-013
   type: decision
   confidence: 0.75
 status: accepted            # proposed | accepted | superseded
@@ -17,7 +17,7 @@ affected_scope:
 tags: [architecture, cost, delegation, handoff, multi-agent, provenance]
 ---
 
-# DEC-013: delegated-cycle cost — the handback contract
+# SDT-013: delegated-cycle cost — the handback contract
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant. **Accepted 2026-08-10.**
@@ -34,7 +34,7 @@ cost-audit` in the one CI job the template ships) requires a real `tokens_total`
 on the **metered** cycles — build and verify. The metering model assumed those
 cycles run as Claude **sub-agents**, where the orchestrator reads
 `subagent_tokens` straight out of the `Agent` result
-([DEC-002](DEC-002-cost-convention.md), [DEC-004](DEC-004-subagent-execution-mode.md)).
+([SDT-002](SDT-002-cost-convention.md), [SDT-004](SDT-004-subagent-execution-mode.md)).
 
 **An orchestrator has no meter for an agent it does not host.** So with external
 build/verify agents there were only three outcomes, all bad:
@@ -45,7 +45,7 @@ build/verify agents there were only three outcomes, all bad:
 3. The orchestrator estimates. **This is the worst one**, and it is the reason
    this decision exists: an invented token count is indistinguishable from a
    real one downstream, so it silently corrupts `calibration`, the
-   predicted-vs-realized loop ([DEC-009](DEC-009-business-value-metrics.md)),
+   predicted-vs-realized loop ([SDT-009](SDT-009-business-value-metrics.md)),
    and every cost rollup — while *looking* like rigor.
 
 The existing `handoffs/HANDOFF-*.md` artifact had a `## Completion` section, but
@@ -61,7 +61,7 @@ transcribes; it never estimates.**
 
 `handoff.cycle` ∈ `{build, verify}`. A build/verify split produces **two**
 handoffs per spec, and `to_agent` resolves from `.repo-context.yaml` →
-`spec.agent.tier_map.<cycle>` ([DEC-005](DEC-005-agent-portability.md)). The
+`spec.agent.tier_map.<cycle>` ([SDT-005](SDT-005-agent-portability.md)). The
 previous single-handoff shape could not express a split it was nominally
 designed for. `just new-handoff SPEC-NNN build|verify`.
 
@@ -135,7 +135,7 @@ Two constraints, both deliberate:
   than a silent gap. Pre-spec orchestration spend finally has somewhere to go.
 - **Negative:** cost accuracy now depends on agents self-reporting truthfully —
   a **trust boundary the sub-agent path did not have**. It pairs with
-  DEC-004 rule 1 (*reconcile over self-report*) and with `cost-audit`'s
+  SDT-004 rule 1 (*reconcile over self-report*) and with `cost-audit`'s
   implausibly-low-cost warning, but neither can catch a plausible lie. Watch for
   a handback-derived analogue of harvest signal #5 (sub-agent metering silently
   undercounting).

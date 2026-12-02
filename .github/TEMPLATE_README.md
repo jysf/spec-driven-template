@@ -69,7 +69,7 @@ was scaffolded from. The template is **pre-1.0** (`0.y.z`): the interface may
 still change.
 
 Bump policy (also in `CONTRIBUTING.md`):
-- While `0.y.z`: bump the minor `y` for a breaking change (e.g. the DEC-001
+- While `0.y.z`: bump the minor `y` for a breaking change (e.g. the SDT-001
   Phase 3 command consolidation), the patch `z` for an additive feature or fix.
 - `1.0.0` marks the first stable release.
 

@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-008
+  id: SDT-008
   type: decision
   confidence: 0.85
 status: accepted            # proposed | accepted | superseded
@@ -17,11 +17,11 @@ affected_scope:
 tags: [architecture, release, provenance, reproducibility, build]
 ---
 
-# DEC-008: build provenance — trace every build back to its source commit
+# SDT-008: build provenance — trace every build back to its source commit
 
 > **This is the template's own decision log** (meta). **Status: accepted —
 > shipped in v0.6.4.** Pairs with the versioning scheme
-> ([DEC-007](DEC-007-versioning-default.md)): DEC-007 answers "what version is
+> ([SDT-007](SDT-007-versioning-default.md)): SDT-007 answers "what version is
 > this?"; this answers "which exact source produced the thing I'm running?"
 
 ## Context
@@ -57,11 +57,11 @@ Ship a **build provenance stamp** plus the convention for injecting it.
 - **A required generated file the template writes** — rejected: the template
   can't know the target language/build system, and writing a `version.ts` into a
   Python repo is wrong. The stamp + per-shape injection doc is the portable form.
-- **Version-only (no commit)** — rejected: that's what DEC-007 already gives and
+- **Version-only (no commit)** — rejected: that's what SDT-007 already gives and
   it's insufficient for tracing a specific build (dirty trees, same-version
   rebuilds).
 - **A hard gate** (fail a release if provenance is absent) — deferred: kept a
-  pre-flight checklist item, consistent with DEC-006's posture (host-specific,
+  pre-flight checklist item, consistent with SDT-006's posture (host-specific,
   judgment-adjacent). Can promote to a gate if a release ever ships without it.
 
 ## Consequences
@@ -78,5 +78,5 @@ Ship a **build provenance stamp** plus the convention for injecting it.
    goes external should say which commit it reflects.) Cheap to add to the report
    header + `--json` envelope; deferred to the external-reports work so its shape
    is driven by a real need.
-2. **Gate vs checklist** — as with DEC-006, revisit if a release ever ships
+2. **Gate vs checklist** — as with SDT-006, revisit if a release ever ships
    without an injected stamp.

@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-005
+  id: SDT-005
   type: decision
   confidence: 0.7
 status: accepted            # proposed | accepted | superseded
@@ -18,7 +18,7 @@ affected_scope:
 tags: [architecture, portability, cost, non-claude, config]
 ---
 
-# DEC-005: run on non-Claude agents — parameterize the model + cost seams
+# SDT-005: run on non-Claude agents — parameterize the model + cost seams
 
 > **This is the template's own decision log** (meta). **Status: accepted —
 > fully implemented.** Phase 1 (v0.5.25): the `spec.agent`/`spec.cost` config in
@@ -27,9 +27,9 @@ tags: [architecture, portability, cost, non-claude, config]
 > `new-patch` stamp `agents.*` (and the plus-agents `handoff.from_agent`) from
 > the `tier_map`, and the "new Claude session" AGENTS wording is generalized to
 > "new session." It is the dependency named in
-> [DEC-004 §5](DEC-004-subagent-execution-mode.md): DEC-004's rule 3 (model
+> [SDT-004 §5](SDT-004-subagent-execution-mode.md): SDT-004's rule 3 (model
 > config) consumes the config this decision defines. Builds on
-> [DEC-002](DEC-002-cost-convention.md) (the `cost.*` extension).
+> [SDT-002](SDT-002-cost-convention.md) (the `cost.*` extension).
 
 ## Context
 
@@ -57,7 +57,7 @@ the **same four seams** — all concentrated in the **model + cost** layer:
 | 3 | **Model-tier prompt wording** | The design=Opus / build=Sonnet split and "fresh **Claude** session" phrasing assume the Claude model family. |
 | 4 | **Sub-agent mechanics** | The shared-tree / auto-background hazard is Agent-tool-specific. |
 
-Seam 4 is covered by [DEC-004](DEC-004-subagent-execution-mode.md). This decision
+Seam 4 is covered by [SDT-004](SDT-004-subagent-execution-mode.md). This decision
 handles seams 1–3: **the deepest coupling is the cost model** — and it's a *hard
 gate*, so it's the one that actually blocks a non-Claude run.
 
@@ -79,7 +79,7 @@ spec:
       verify: claude-opus-4-7
   cost:
     metering_source: subagent_tokens      # subagent_tokens | api_usage | manual | none
-    rate_per_mtok: 6.60                    # USD per 1M tokens, for the estimate (DEC-002 basis)
+    rate_per_mtok: 6.60                    # USD per 1M tokens, for the estimate (SDT-002 basis)
     currency: USD
 ```
 
@@ -122,10 +122,10 @@ cheap-fresh-context agent might not have.
 
 - **The template becomes runnable on a non-Claude agent by configuration**, not a
   fork — the credible answer to "is this useful beyond one author + one vendor?"
-  alongside the DEC-002 ContextCore upstream.
+  alongside the SDT-002 ContextCore upstream.
 - **The cost gate stops being a false blocker** on platforms without a token meter,
   while staying a real gate where a meter exists.
-- **Cost estimates stay honest and reproducible** (DEC-002): the `$/M` rate becomes
+- **Cost estimates stay honest and reproducible** (SDT-002): the `$/M` rate becomes
   an explicit, per-instance config value with a basis, not a buried literal.
 
 ## Open questions
@@ -138,9 +138,9 @@ cheap-fresh-context agent might not have.
    just warn? (Prefer: constraint severity follows `metering_source`.)
 3. **Per-model rate table** — one `rate_per_mtok`, or a per-model map (Opus vs
    Sonnet vs GPT differ)? Start with one; the `cost.estimate_basis` free-text
-   already carries the nuance (DEC-002).
+   already carries the nuance (SDT-002).
 4. **How far to generalize wording vs. add a variant** — is a third
    "generic-agent" variant ever warranted, or is config + wording enough? (Prefer
    config; a variant is a maintenance multiplier.)
 5. **Sequencing** — this is additive and defaulted, so it can land before or after
-   DEC-004; DEC-004 rule 3 simply reads `tier_map` once it exists.
+   SDT-004; SDT-004 rule 3 simply reads `tier_map` once it exists.

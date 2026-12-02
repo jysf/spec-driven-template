@@ -62,6 +62,21 @@ decisions_dir() {
     fi
 }
 
+# The id prefix of the decisions in decisions_dir(). An instance's own are
+# DEC-NNN; the template's own are SDT-NNN. They used to share DEC-NNN, and every
+# instance carries a copy of the template's in docs/decisions/ that its
+# AGENTS.md and _templates cite — so "SDT-004" named two different decisions in
+# every instance (irradiance: the template's subagent execution mode, and its
+# own "levels verified analytically"). A distinct prefix makes each id mean one
+# thing. Readers that glob or parse DEC files take the prefix from here.
+decisions_prefix() {
+    if [ "$(decisions_dir)" = "${REPO_ROOT}/docs/decisions" ]; then
+        printf 'SDT'
+    else
+        printf 'DEC'
+    fi
+}
+
 # Guard for the DEC-facing commands, which are the only ones that work in BOTH
 # contexts: a scaffolded instance (AGENTS.md at root) and the template repo
 # itself (no AGENTS.md, but `variants/` + `VERSION` + its own docs/decisions/).
@@ -355,7 +370,7 @@ find_spec() {
     # archive-spec could resolve to a prompt file that has no front-matter and
     # silently no-op (verified downstream: zany-animal-slots #7).
     # `spikes/` is searched too: a spike lives at the REPO root, not under a
-    # project, because it may precede any project (DEC-012). Searching both here
+    # project, because it may precede any project (SDT-012). Searching both here
     # is what lets `advance-cycle SPIKE-NNN land` work without a parallel lookup.
     #
     # spikes/ is absent in a fresh scaffold (it's created on first `new-spike`),
@@ -370,7 +385,7 @@ find_spec() {
         -not -path '*/prompts/*' 2>/dev/null | sed -n 1p
 }
 
-# All spikes in the repo (the bounded-exploration lane, DEC-012). Repo-level,
+# All spikes in the repo (the bounded-exploration lane, SDT-012). Repo-level,
 # not project-scoped — unlike find_all_specs / find_all_patches. Silent (and
 # non-failing) when spikes/ doesn't exist yet, which is the pre-first-spike state.
 find_all_spikes() {
@@ -390,7 +405,7 @@ find_all_spikes() {
 # A file whose first line is not `---`, or with no closing `---`, has no front
 # matter and is skipped. Exit 0 if all parsed, 1 if any failed.
 #
-# Order of preference (DEC-014): `sdt` once it exists → ruby → bash heuristic.
+# Order of preference (SDT-014): `sdt` once it exists → ruby → bash heuristic.
 # FM_PARSER=ruby|bash forces one (tests use it to exercise the fallback).
 fm_parser() {
     case "${FM_PARSER:-}" in
@@ -838,7 +853,7 @@ get_repo_id() {
 # The cost metering source from .repo-context.yaml (spec.cost.metering_source).
 # Defaults to subagent_tokens (the Claude-Code default). `just cost-audit`
 # honors it: `none` means the platform exposes no token count, so the gate is
-# disabled rather than blocking on a number that can't exist (DEC-005).
+# disabled rather than blocking on a number that can't exist (SDT-005).
 get_metering_source() {
     local ctx="${REPO_ROOT}/.repo-context.yaml"
     [ -f "$ctx" ] || { echo "subagent_tokens"; return; }
@@ -854,7 +869,7 @@ get_metering_source() {
 }
 
 # The default agent model from .repo-context.yaml (spec.agent.default_model),
-# stamped into new artifacts' agents.* (DEC-005). Falls back to claude-opus-4-7.
+# stamped into new artifacts' agents.* (SDT-005). Falls back to claude-opus-4-7.
 get_default_model() {
     local ctx="${REPO_ROOT}/.repo-context.yaml"
     local v=""
@@ -872,7 +887,7 @@ get_default_model() {
 
 # The model configured for a cycle (spec.agent.tier_map.<cycle>), e.g. the
 # design=Opus/build=Sonnet split made pluggable. Falls back to default_model
-# (then claude-opus-4-7). DEC-005.
+# (then claude-opus-4-7). SDT-005.
 get_tier_model() {
     local cycle="$1"
     local ctx="${REPO_ROOT}/.repo-context.yaml"
@@ -893,7 +908,7 @@ get_tier_model() {
 }
 
 # The versioning scheme for THIS app's own releases (spec.version.scheme in
-# .repo-context.yaml; DEC-007). One of: calver | semver | monotonic. Falls back
+# .repo-context.yaml; SDT-007). One of: calver | semver | monotonic. Falls back
 # to `calver` — the zero-judgment default. NB: the top-level VERSION file is
 # TEMPLATE provenance (which template version this repo was scaffolded from),
 # not the app version. See docs/versioning.md.
@@ -911,7 +926,7 @@ get_version_scheme() {
     echo "${v:-calver}"
 }
 
-# Suggest this app's NEXT release version per the configured scheme (DEC-007).
+# Suggest this app's NEXT release version per the configured scheme (SDT-007).
 # Derives from existing git tags when present; degrades to the scheme's first
 # version when there are none (or this isn't a git repo yet). semver can't be
 # auto-bumped (the number is a compatibility promise), so it echoes the latest
@@ -958,7 +973,7 @@ get_next_version() {
     esac
 }
 
-# --- Build provenance (DEC-008): trace an artifact back to its source commit ---
+# --- Build provenance (SDT-008): trace an artifact back to its source commit ---
 # so a user (or an external report reader) knows exactly what they're looking at.
 # All degrade to "unknown"/0 outside a git repo (e.g. a fresh scaffold).
 
@@ -997,7 +1012,7 @@ find_all_specs() {
     find "${project_dir}/specs" -type f -name "SPEC-*.md" 2>/dev/null | sort
 }
 
-# All PATCH-*.md under a project's patches/ (the patch lane — DEC-003).
+# All PATCH-*.md under a project's patches/ (the patch lane — SDT-003).
 # Patches use the same task.* schema as specs, so the cost/cycle helpers below
 # work on them unchanged.
 find_all_patches() {
@@ -1503,7 +1518,7 @@ cycle_tokens_total() {
 # cycles and may legitimately be null — they are not checked.)
 # Which metered cycles lack a real tokens_total. Defaults to a spec's
 # build+verify; pass an explicit cycle list for other artifacts (a patch's
-# metered cycles are `patch verify` — DEC-003).
+# metered cycles are `patch verify` — SDT-003).
 spec_missing_cost_cycles() {
     local file="$1"; shift
     local out="" c t
@@ -1615,7 +1630,7 @@ parse_stage_plan() {
     ' "$brief"
 }
 
-# Parse a brief's optional `roadmap:` block (DEC-011) into one row per declared
+# Parse a brief's optional `roadmap:` block (SDT-011) into one row per declared
 # item: `ITEM|KIND|HORIZON|RESUME_WHEN|TARGET`, with `-` for any unset field.
 #
 # This is the DECLARED half of the roadmap — forward intent that isn't a stage
@@ -1865,7 +1880,7 @@ update_frontmatter_scalar() {
     ' "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
 }
 
-# --- Exit-code contract (DEC-001 §2) -----------------------------------------
+# --- Exit-code contract (SDT-001 §2) -----------------------------------------
 # 0 = success · 1 = gate failure (die) · 2 = usage error.
 # `die` already exits 1 (gate/runtime failure). Use usage_error for bad
 # flags/arguments so callers and CI can tell a misuse from a real violation.
@@ -1874,7 +1889,7 @@ usage_error() {
     exit 2
 }
 
-# --- JSON emission (DEC-001 §2; pure bash 3.2, no jq/yq) ---------------------
+# --- JSON emission (SDT-001 §2; pure bash 3.2, no jq/yq) ---------------------
 # The output contract for `--json`. Helpers compose a value at a time; string
 # values must be passed through json_qs so they are escaped + quoted.
 
@@ -1957,14 +1972,14 @@ has_json_flag() {
 
 # All decision files (repo-level), sorted. Empty if there's no decisions dir.
 find_all_decisions() {
-    find "$(decisions_dir)" -maxdepth 1 -type f -name 'DEC-*.md' 2>/dev/null | sort
+    find "$(decisions_dir)" -maxdepth 1 -type f -name "$(decisions_prefix)-*.md" 2>/dev/null | sort
 }
 
-# insight.id; falls back to the filename's DEC-NNN stem.
+# insight.id; falls back to the filename's DEC-NNN (or SDT-NNN) stem.
 get_dec_id() {
     local id
     id=$(awk '/^---$/{f=!f;next} !f{next} /^insight:/{i=1;next} i&&/^[a-zA-Z_]/{i=0} i&&/^[[:space:]]+id:/{print $2;exit}' "$1")
-    [ -n "$id" ] || id=$(basename "$1" .md | sed -E 's/^(DEC-[0-9]+).*/\1/')
+    [ -n "$id" ] || id=$(basename "$1" .md | sed -E 's/^((DEC|SDT)-[0-9]+).*/\1/')
     echo "$id"
 }
 
@@ -2033,9 +2048,10 @@ get_dec_superseded_by() {
     awk '/^---$/{f=!f;next} !f{next} /^superseded_by:/{v=$2; if(v!="null"&&v!="")print v; exit}' "$1"
 }
 
-# Title from the first `# DEC-XXX: <title>` heading (just the <title> part).
+# Title from the first `# DEC-XXX: <title>` (or `# SDT-XXX:`) heading (just the
+# <title> part).
 get_dec_title() {
-    awk '/^# DEC-/{sub(/^# DEC-[0-9]+:[[:space:]]*/,""); print; exit}' "$1"
+    awk '/^# (DEC|SDT)-/{sub(/^# (DEC|SDT)-[0-9]+:[[:space:]]*/,""); print; exit}' "$1"
 }
 
 # affected_scope globs, one per line. Empty if none / `[]` / null.

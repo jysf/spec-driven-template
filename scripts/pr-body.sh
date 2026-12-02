@@ -87,7 +87,8 @@ case "$STAGE" in STAGE-[0-9]*) ;; *) STAGE="" ;; esac
 
 DECS=()
 while IFS= read -r d; do
-    case "$d" in DEC-[0-9]*) DECS+=("$d") ;; esac
+    # SDT-NNN is a template decision a spec was designed against; cite it too.
+    case "$d" in DEC-[0-9]*|SDT-[0-9]*) DECS+=("$d") ;; esac
 done < <(get_spec_referenced_decisions "$SPEC_FILE")
 
 # Handoffs for this spec (claude-plus-agents; none in claude-only), with the
@@ -135,11 +136,12 @@ fi
 # New DECs: DEC files in the diff that the base does not have.
 NEW_DECS=()
 dec_rel=$(decisions_dir); dec_rel="${dec_rel#"${REPO_ROOT}"/}"
+dec_pfx=$(decisions_prefix)
 for p in "${CHANGED[@]:-}"; do
-    case "$p" in "${dec_rel}"/DEC-[0-9]*.md) ;; *) continue ;; esac
+    case "$p" in "${dec_rel}/${dec_pfx}"-[0-9]*.md) ;; *) continue ;; esac
     [ -f "${REPO_ROOT}/${p}" ] || continue
     if ! git -C "$REPO_ROOT" cat-file -e "${BASE}:${p}" 2>/dev/null; then
-        NEW_DECS+=("$(basename "$p" .md | grep -oE '^DEC-[0-9]+' || true)")
+        NEW_DECS+=("$(basename "$p" .md | grep -oE "^${dec_pfx}-[0-9]+" || true)")
     fi
 done
 

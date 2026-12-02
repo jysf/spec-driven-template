@@ -2,7 +2,7 @@
 # A RELEASE SPEC is the spec for cutting a release — tagging, building the
 # artifact, publishing it through each channel, and confirming it actually runs
 # on a machine that didn't build it. See AGENTS.md "During ship" and
-# docs/decisions/DEC-006.
+# docs/decisions/SDT-006.
 #
 # It uses the same task.* schema as a normal spec (so `just validate`,
 # `just cost-audit`, and `just status` treat it as first-class), with
@@ -29,7 +29,7 @@ repo:
   id: __REPO_ID__
 
 agents:
-  architect: __ARCHITECT_MODEL__     # from .repo-context tier_map.design (DEC-005)
+  architect: __ARCHITECT_MODEL__     # from .repo-context tier_map.design (SDT-005)
   implementer: __IMPLEMENTER_MODEL__  # tier_map.build; the release/verify agent updates it with the real model
   created_at: __TODAY__
 
@@ -107,7 +107,7 @@ gated by a human/coordinator. Structure it so the reversible work lands first:
 
 **A behavioral checklist — each item asks "does the released thing actually work
 on a real host," not "is the shape right."** The categories are generic and
-portable (DEC-006); **fill in the tool-specific command for each under your
+portable (SDT-006); **fill in the tool-specific command for each under your
 stack** (the template ships the slot, the instance fills the truth — same
 principle as the toolchain brief).
 
@@ -123,7 +123,7 @@ don't apply to this release's delivery shape as `N/A` with one word why.
       no stale or duplicate tag on the same commit. **And the shipped artifact
       reports its own build provenance** (version + commit SHA) that matches the
       release commit — `just build-info` is the stamp; it must be injected into
-      the build (DEC-008, `docs/versioning.md`). A user should be able to trace
+      the build (SDT-008, `docs/versioning.md`). A user should be able to trace
       exactly what they're running back to source.
       - Command / evidence: <REPLACE — e.g. `git tag --points-at HEAD` and
         `<app> --version` reports the `just build-info` ref>
@@ -153,7 +153,7 @@ don't apply to this release's delivery shape as `N/A` with one word why.
 
 If a real release surfaces a category this list doesn't cover, record it in
 `guidance/signals.yaml` (`type: process-debt`) so a close can grow the generic
-categories (DEC-006 keeps them category-level, not command-level).
+categories (SDT-006 keeps them category-level, not command-level).
 
 ## Notes for the Implementer
 

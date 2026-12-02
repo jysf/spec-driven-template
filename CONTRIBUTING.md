@@ -118,7 +118,7 @@ surface and the front-matter/`--json` contract may still change. Bump it with
 every change:
 
 - While `0.y.z`: bump the minor `y` for a **breaking** change (renamed/removed
-  recipe, changed output contract, incompatible schema). The DEC-001 Phase 3
+  recipe, changed output contract, incompatible schema). The SDT-001 Phase 3
   command consolidation is breaking, so it bumps the minor.
 - Bump the patch `z` for an **additive** feature (new recipe/flag/`--json`
   field) or a fix.

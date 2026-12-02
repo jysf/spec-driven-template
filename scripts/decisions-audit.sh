@@ -12,7 +12,7 @@
 #      in a decision's front-matter, flag when two ACTIVE decisions
 #      govern overlapping paths (review for contradiction), and, with
 #      --changed, tell you which decisions govern the files you're
-#      about to commit ("re-read DEC-007 before changing this").
+#      about to commit ("re-read SDT-007 before changing this").
 #
 # Pure bash + awk + git. No yq, no binary, no embeddings, no network.
 # Targets bash 3.2 (macOS default): no mapfile, no associative arrays.
@@ -36,6 +36,7 @@ source "${SCRIPT_DIR}/_lib.sh"
 require_decisions_context
 
 DECISIONS_DIR="$(decisions_dir)"
+DEC_PREFIX="$(decisions_prefix)"   # DEC in an instance, SDT in the template
 
 # ---------------------------------------------------------------------
 # Front-matter readers (decision-specific; kept local to this script).
@@ -140,11 +141,11 @@ fi
 DEC_FILES=()
 while IFS= read -r f; do
     [ -n "$f" ] && DEC_FILES+=("$f")
-done < <(find "$DECISIONS_DIR" -maxdepth 1 -type f -name 'DEC-*.md' \
+done < <(find "$DECISIONS_DIR" -maxdepth 1 -type f -name "${DEC_PREFIX}-*.md" \
          -not -name '_template.md' | sort)
 
 if [ "${#DEC_FILES[@]}" -eq 0 ]; then
-    info "No DEC-* files in decisions/ yet. Nothing to audit."
+    info "No ${DEC_PREFIX}-* files in ${DECISIONS_DIR#"${REPO_ROOT}/"}/ yet. Nothing to audit."
     exit 0
 fi
 
@@ -213,11 +214,11 @@ if [ "${1:-}" = "--changed" ]; then
     for file in "${DEC_FILES[@]}"; do
         is_active "$file" || continue
         id=$(get_insight_id "$file")
-        # The markdown H1 title; anchored to `# DEC-` so it can't pick
+        # The markdown H1 title; anchored to `# DEC-` (`# SDT-`) so it can't pick
         # up a `#`-prefixed YAML comment inside the front-matter.
         # `|| true`: a DEC with no H1 makes grep match nothing, and under
         # pipefail that ended the whole audit silently (irradiance SPEC-023).
-        title=$(grep -m1 '^# DEC-' "$file" | sed -E 's/^# //' || true)
+        title=$(grep -m1 "^# ${DEC_PREFIX}-" "$file" | sed -E 's/^# //' || true)
         globs=()
         while IFS= read -r g; do
             [ -n "$g" ] && globs+=("$g")
@@ -290,7 +291,7 @@ file_for_id() {
 # required fields.
 for file in "${DEC_FILES[@]}"; do
     base=$(basename "$file")
-    file_id=$(printf '%s' "$base" | sed -E 's/^(DEC-[0-9]+).*/\1/')
+    file_id=$(printf '%s' "$base" | sed -E "s/^(${DEC_PREFIX}-[0-9]+).*/\\1/")
     fm_id=$(get_insight_id "$file")
     created=$(get_top_scalar "$file" created_at)
     itype=$(get_insight_type "$file")

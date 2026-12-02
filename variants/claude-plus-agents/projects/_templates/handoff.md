@@ -8,12 +8,12 @@
 # The `handback:` block below is the RETURN path and it is not optional: it is
 # how cost gets into the spec without the orchestrator hand-counting anything.
 # `just handback-sync SPEC-NNN` reads it and appends the cost session for you.
-# Rationale + the full contract: docs/decisions/DEC-013-delegated-cost-handback.md
+# Rationale + the full contract: docs/decisions/SDT-013-delegated-cost-handback.md
 
 handoff:
   id: HANDOFF-XXX
   cycle: __CYCLE__                 # build | verify — which cycle is delegated
-  from_agent: __FROM_AGENT__       # the orchestrator (tier_map.design; DEC-005)
+  from_agent: __FROM_AGENT__       # the orchestrator (tier_map.design; SDT-005)
   to_agent: __TO_AGENT__           # from tier_map.<cycle> — the executing agent
   from_role: architect
   to_role: __TO_ROLE__             # implementer | verifier
@@ -83,7 +83,7 @@ list tight, but don't omit anything necessary.
   general review; see `./guidance/agents/README.md`.
 - **Toolchain brief:** `./guidance/toolchain-brief.md` — this repo's test
   framework, lint quirks, runtime globals and gotchas. Read it; it exists so a
-  cold agent doesn't rediscover them (DEC-004 rule 5).
+  cold agent doesn't rediscover them (SDT-004 rule 5).
 
 ### Decisions that apply
 

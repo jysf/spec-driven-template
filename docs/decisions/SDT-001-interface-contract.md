@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-001
+  id: SDT-001
   type: decision
   confidence: 0.8
 status: accepted            # proposed | accepted | superseded
@@ -16,13 +16,13 @@ affected_scope:
 tags: [architecture, api, schema, tooling, cli]
 ---
 
-# DEC-001: Interface contract — front-matter schema as the public API + structured command output
+# SDT-001: Interface contract — front-matter schema as the public API + structured command output
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant to instances. It records how
 > the template itself evolves. **Accepted 2026-06-18** — implementation
 > proceeds in phases (see Rollout); the cost-convention track is spun out to
-> [DEC-002](DEC-002-cost-convention.md).
+> [SDT-002](SDT-002-cost-convention.md).
 >
 > **Rollout status:** Phase 1 (schema doc, `validate`, `--json` + exit codes,
 > `dash`) and Phase 2 (shared validator + CI job) shipped. **Phase 3 shipped in

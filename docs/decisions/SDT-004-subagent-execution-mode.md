@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-004
+  id: SDT-004
   type: decision
   confidence: 0.7
 status: accepted            # proposed | accepted | superseded
@@ -18,12 +18,12 @@ affected_scope:
 tags: [architecture, process, methodology, sub-agents, delegation, orchestration]
 ---
 
-# DEC-004: a documented sub-agent / delegated-execution mode
+# SDT-004: a documented sub-agent / delegated-execution mode
 
 > **This is the template's own decision log** (meta). **Status: accepted.**
 > **Phase 1 shipped in v0.5.27:** rules 1–3 (reconcile-over-self-report + the
 > die-mid-cycle recovery, the one-sub-agent shared-tree discipline, and explicit
-> per-cycle model config consuming DEC-005's `tier_map`) are documented as a
+> per-cycle model config consuming SDT-005's `tier_map`) are documented as a
 > "Delegated execution" section in both variants' `AGENTS.md`. **Phase 2 shipped
 > in v0.5.28:** rule 4 (the `no-new-top-level-deps-without-decision` constraint
 > now sanctions a clearly-trivial DEV-only dep + its DEC in one build pass) and
@@ -34,8 +34,8 @@ tags: [architecture, process, methodology, sub-agents, delegation, orchestration
 > sub-agent, no interleaved tree ops" covers the hazard as convention, and open
 > question #1 (is mechanical worktree management worth the bash-3.2 complexity?)
 > is unresolved, so it stays deferred, not dropped. The non-Claude portability
-> track (§5) shipped as [DEC-005](DEC-005-agent-portability.md); the patch lane
-> ([DEC-003](DEC-003-patch-lane.md)) inherits the reconcile rule.
+> track (§5) shipped as [SDT-005](SDT-005-agent-portability.md); the patch lane
+> ([SDT-003](SDT-003-patch-lane.md)) inherits the reconcile rule.
 > On the helper open question (#2): a `_lib.sh` reconcile helper was judged
 > low-value — the rule ships the exact `git log`/`git ls-remote` commands, which
 > is the mechanical part; a wrapper adds little.
@@ -159,7 +159,7 @@ config) is the seam that couples to Claude today: model-ids
 (`claude-opus-4-8`/`claude-sonnet-4-6`), the `$/M` rate, and the metering source
 (`subagent_tokens` / `/cost`) are all Claude-specific, and `cost-audit` is a hard
 gate with **no source** on another platform. Both harvests independently name
-this. This is now [**DEC-005**](DEC-005-agent-portability.md) (proposed) — it
+this. This is now [**SDT-005**](SDT-005-agent-portability.md) (proposed) — it
 parameterizes model-id, the `$/M` rate, and the metering source behind config and
 makes the model-tier map pluggable; **rule 3 here consumes that config rather than
 re-specifying it.**

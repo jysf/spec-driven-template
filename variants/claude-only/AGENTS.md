@@ -183,7 +183,7 @@ template/workflow commands (`status`, `new-spec`, …) see `justfile`.
 ├── guidance/                          # Repo-level rules (across all projects)
 │   ├── constraints.yaml
 │   ├── questions.yaml
-│   ├── toolchain-brief.md             # Per-repo toolchain facts for cold build agents (DEC-004)
+│   ├── toolchain-brief.md             # Per-repo toolchain facts for cold build agents (SDT-004)
 │   ├── agents/                        # OPTIONAL reviewer briefs (correctness, design, QA-at-close)
 │   └── signals.yaml                   # Typed feedback ledger (see docs/signals.md)
 ├── decisions/                         # Repo-level DEC-* (across all projects)
@@ -192,8 +192,8 @@ template/workflow commands (`status`, `new-spec`, …) see `justfile`.
 ├── projects/                          # Waves of work
 │   ├── _templates/                    # Shared templates
 │   │   ├── spec.md
-│   │   ├── release-spec.md            # Release cut + runtime pre-flight (DEC-006)
-│   │   ├── patch.md                   # The patch lane (DEC-003)
+│   │   ├── release-spec.md            # Release cut + runtime pre-flight (SDT-006)
+│   │   ├── patch.md                   # The patch lane (SDT-003)
 │   │   ├── stage.md
 │   │   └── project-brief.md
 │   ├── PROJ-001-<slug>/
@@ -266,7 +266,7 @@ Project and stage lifecycles are lighter:
   phases (e.g. suppress "cut a release" nudges during `requirements`).
 - **Stage status:** `proposed | active | shipped | cancelled | on_hold`
 
-### The patch lane (lightweight fixes — DEC-003)
+### The patch lane (lightweight fixes — SDT-003)
 
 A **patch** is a bounded fix to *already-shipped* behavior (a bug or UX papercut)
 that adds **no new feature/command** and doesn't warrant a full spec + stage. It
@@ -291,7 +291,7 @@ sequence). Patches are first-class in `just validate`, `just cost-audit`
 (metered on `patch`+`verify`), and `just status`. `just archive-patch PATCH-NNN`
 files it under `patches/done/`.
 
-### The spike lane (bounded exploration — DEC-012)
+### The spike lane (bounded exploration — SDT-012)
 
 A **spike** is the phase *before* you know the shape: a bounded exploration whose
 job is to produce information, not shipped behavior. It runs a collapsed
@@ -436,7 +436,7 @@ DECs are stable; specs come and go. DECs don't reciprocally list specs.
 - **TDD:** Tests live in the spec's `## Failing Tests` section, written
   during **design**, made to pass during **build**.
 - **Exception — the spike lane.** `test-before-implementation` does NOT apply
-  during a `cycle: spike` exploration (DEC-012): a spike has no acceptance
+  during a `cycle: spike` exploration (SDT-012): a spike has no acceptance
   criteria to test against, and the speed is the point. It applies again the
   moment anything graduates into a spec.
 - **Behavioral pre-flight (design-time).** When a spec's literal/artifact makes a
@@ -524,7 +524,7 @@ Before writing code:
 5. Read `/guidance/toolchain-brief.md` — the per-repo toolchain facts (test
    framework, lint quirks, runtime globals, installed dev utilities, gotchas) a
    cold build agent otherwise re-derives loop by loop. **When delegating build
-   to a sub-agent, inject this brief into its prompt** (DEC-004 rule 5).
+   to a sub-agent, inject this brief into its prompt** (SDT-004 rule 5).
 6. If anything is ambiguous, add to `/guidance/questions.yaml` and stop.
 
 When done:
@@ -581,11 +581,11 @@ Stage Ship prompt.
 `just new-release-spec "<version>" STAGE-NNN` (or `just new-spec … --release`).
 It carries a generic runtime **pre-flight checklist** (tag integrity, artifact
 trust on a clean host, channel trust, data isolation, runtime smoke, rollback —
-DEC-006); fill in the tool-specific command for each before you publish. Every
+SDT-006); fill in the tool-specific command for each before you publish. Every
 defect that escaped design→build→verify across the dogfood projects was
 operational/runtime, so don't skip it. For the version to cut, run
 `just next-version` — it follows this app's `spec.version.scheme` (default
-`calver`; DEC-007). That app version lives in git tags; the top-level `VERSION`
+`calver`; SDT-007). That app version lives in git tags; the top-level `VERSION`
 file is template provenance, not the app's version (see `docs/versioning.md`).
 
 If Reflection Q2 surfaces a template/constraint/decision change you're
@@ -595,7 +595,7 @@ with its N-count; framework/tooling friction → `type: process-debt`).
 The close-disposition ritual (Prompts 1d/1e) then forces a decision on
 it. See `docs/signals.md`; browse with `just dash signals`.
 
-Log the win — **on by default** (DEC-010). Call the configured tool directly
+Log the win — **on by default** (SDT-010). Call the configured tool directly
 (default `brag`): `brag add -t "<what shipped>" -k shipped -i "<IMPACT>"` (CLI),
 or the `brag_add` tool over `brag mcp serve` (MCP). Seed it from the spec's
 `value_link` + `cost.totals`, and frame the **impact** (the outcome / who's
@@ -624,7 +624,7 @@ risk. Five habits keep it at bay:
    work there, commit + push, then `git worktree remove`. Always check
    `git branch --show-current` before any commit.
 
-### Delegated execution (sub-agents) — DEC-004
+### Delegated execution (sub-agents) — SDT-004
 
 When you delegate a build or verify cycle to a fresh sub-agent (e.g. via the
 Agent tool), five rules keep the delegation honest:
@@ -659,7 +659,7 @@ Agent tool), five rules keep the delegation honest:
 3. **Set the sub-agent's model explicitly** from `.repo-context.yaml`
    `spec.agent.tier_map` (design/build/verify) — don't rely on a default (a
    silent Opus default is a ~6× cost surprise). `new-spec`/`new-patch` already
-   stamp `agents.*` from it (DEC-005).
+   stamp `agents.*` from it (SDT-005).
 4. **Sanction a trivial dev-dep + its DEC in one build pass.** A non-interactive
    sub-agent can't stop-and-ask, so the `no-new-top-level-deps-without-decision`
    constraint carves out an exception: a build cycle MAY add a clearly-trivial
@@ -693,13 +693,16 @@ Most decisions should land between 0.7 and 0.95. 1.0 only for truly locked choic
 
 - Constraints: `/guidance/constraints.yaml`
 - Open questions: `/guidance/questions.yaml`
-- Toolchain brief (per-repo facts for cold build agents): `/guidance/toolchain-brief.md` (DEC-004 rule 5)
+- Toolchain brief (per-repo facts for cold build agents): `/guidance/toolchain-brief.md` (SDT-004 rule 5)
 - Reviewer briefs (OPTIONAL review lenses — correctness, design fit, QA at close):
   `/guidance/agents/` — see its README. Only meaningful in a session that did NOT do the work.
 - Signals (typed feedback ledger): `/guidance/signals.yaml` (browse `just dash signals`; ritual + bar in `docs/signals.md`)
 - Decisions: `/decisions/` (audit with `just decisions-audit`)
+- Template decisions: `/docs/decisions/SDT-*` — why the template works the way it
+  does. **`SDT-NNN` is the template's; `DEC-NNN` is always this repo's own**, in
+  `/decisions/`. Cite a template decision by its `SDT-` id.
 - Recommended (optional) tools: `/guidance/recommended-tools.md`
-- Versioning (app scheme + `just next-version`): `/docs/versioning.md` (DEC-007)
+- Versioning (app scheme + `just next-version`): `/docs/versioning.md` (SDT-007)
 - Projects: `/projects/`
 - Templates: `/projects/_templates/`
 - Architecture: `/docs/architecture.md`

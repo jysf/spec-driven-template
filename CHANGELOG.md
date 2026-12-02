@@ -2,6 +2,47 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-01 — the template's own decisions are SDT-NNN, so DEC-NNN means one thing (v0.6.56)
+
+The template numbered its decisions DEC-001…DEC-015, and so does every instance.
+`scaffold-clean` keeps the template's copy in each instance's `docs/decisions/`
+because the scaffolded AGENTS.md, `_templates`, schema reference and script
+messages cite it (about 180 bare citations). So in every instance each of
+those numbers named two decisions. In irradiance, AGENTS.md's "DEC-004 rule 4"
+is the template's subagent execution mode, and `decisions/DEC-004` is "levels
+verified analytically". Same picture in monorail-000 (128 own DECs, 15
+template copies), grebe, diamond-exif and standup. crustyimg has no template
+copy, so its citations could only reach its own unrelated decisions. The tools
+were fine; readers following a citation were not. Recorded as SDT-016.
+
+- **`docs/decisions/DEC-NNN-*.md` are now `SDT-NNN-*.md`**, same numbers
+  (DEC-004 is SDT-004), ids and headings to match, INDEX regenerated. New
+  SDT-016 records the decision.
+- **`decisions_prefix()`** in `_lib.sh` follows `decisions_dir()`: `SDT` for the
+  template's `docs/decisions/`, `DEC` for an instance's `decisions/`.
+  `decisions-audit`, `decisions-index`, `id-audit`, `pr-body`,
+  `find_all_decisions`, `get_dec_id` and `get_dec_title` use it, so the
+  template's own log is still audited (16 decisions, not zero). `pr-body` lists
+  an `SDT-NNN` in a spec's `references.decisions` too.
+- **Shipped content cites `SDT-NNN`** (267 citations across both variants,
+  scripts, the justfile and live docs). The seeded example `DEC-001` and its
+  citations stay DEC. The scaffolded AGENTS.md says in one line that
+  `SDT-NNN` is the template's and `DEC-NNN` is always the repo's own.
+- **`template-update` migrates instances.** It now manages
+  `docs/decisions/SDT-*.md` and `INDEX.md`. It **retires** (deletes on
+  `--apply`) each legacy `docs/decisions/DEC-*.md` that is byte-for-byte a
+  version the template shipped, and reports an edited one as `removed`, left in
+  place. Instance-owned files are still never written. It lists their lines that
+  the template shipped verbatim and that still cite DEC-001…DEC-015 (human
+  report and `--json` `stale_template_citations`), so the instance's own
+  citations are never flagged.
+- **History is not rewritten.** Earlier entries in this file, harvests, blog
+  posts, session notes and feedback keep DEC-NNN; read them by the number.
+- Tests: the prefix and the readers on the template's own log (pre-init), the
+  prefix in an instance, a guard that the scaffold cites no template decision
+  as DEC-001…DEC-015, and the template-update migration (add, retire, keep an
+  edited copy, INDEX update, flag only template-written citations, `--json`).
+
 ## 2026-12-01 — ci.yml stops running every PR commit twice (v0.6.55)
 
 The shipped `ci.yml` triggered on a bare `push:` plus `pull_request:`. A bare

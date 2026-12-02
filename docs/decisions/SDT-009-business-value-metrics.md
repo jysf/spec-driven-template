@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-009
+  id: SDT-009
   type: decision
   confidence: 0.6
 status: proposed            # proposed | accepted | superseded
@@ -18,7 +18,7 @@ affected_scope:
 tags: [architecture, value, metrics, time-to-value, measurement]
 ---
 
-# DEC-009: measurable business value + time-to-value
+# SDT-009: measurable business value + time-to-value
 
 > **This is the template's own decision log** (meta). **Status: proposed** — a
 > draft for review, grounded on the 2026-07-06 three-project dogfood harvest
@@ -102,7 +102,7 @@ vs actual) is the "are we doing the right things?" signal.
   says most specs are plumbing. Stage is the value unit.
 - **A value gate (like cost-audit)** — deferred: value targets are
   judgment-laden and sometimes qualitative; keep the checklist/convention posture
-  of DEC-006/007/008.
+  of SDT-006/007/008.
 
 ## Consequences
 

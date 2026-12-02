@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-007
+  id: SDT-007
   type: decision
   confidence: 0.8
 status: accepted            # proposed | accepted | superseded
@@ -20,10 +20,10 @@ affected_scope:
 tags: [architecture, release, versioning, config, template]
 ---
 
-# DEC-007: a simple default versioning scheme (CalVer), overridable per project
+# SDT-007: a simple default versioning scheme (CalVer), overridable per project
 
 > **This is the template's own decision log** (meta). **Status: accepted —
-> shipped in v0.6.1.** Follows the release-spec ([DEC-006](DEC-006-release-spec-template.md)),
+> shipped in v0.6.1.** Follows the release-spec ([SDT-006](SDT-006-release-spec-template.md)),
 > which cuts version tags but assumed a bare `vX.Y.Z` with no defined scheme.
 
 ## Context
@@ -52,7 +52,7 @@ genuinely needs it.**
 Ship a **configured, overridable versioning scheme** with a zero-judgment
 default.
 
-- **Config:** `spec.version.scheme` in `.repo-context.yaml` (the DEC-005 config
+- **Config:** `spec.version.scheme` in `.repo-context.yaml` (the SDT-005 config
   pattern), one of `calver | semver | monotonic`.
 - **Default: `calver`** (`vYYYY.MM.PATCH`, e.g. `v2026.07.0`). The date decides
   the version; the patch just increments within the month. **No "major or

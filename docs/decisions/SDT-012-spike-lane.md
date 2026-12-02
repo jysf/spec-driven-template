@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-012
+  id: SDT-012
   type: decision
   confidence: 0.7
 status: accepted            # proposed | accepted | superseded
@@ -17,7 +17,7 @@ affected_scope:
 tags: [architecture, process, methodology, spike-lane, exploration, cli]
 ---
 
-# DEC-012: a "spike" lane for bounded exploration (and vibe-coding sessions)
+# SDT-012: a "spike" lane for bounded exploration (and vibe-coding sessions)
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant. **Accepted 2026-08-09.**
@@ -92,7 +92,7 @@ exploration that must terminate in writing):
   it as `inconclusive`**, not extend. Extending a timebox twice means it isn't a
   spike; it's a project you haven't framed.
 
-### Why there is no `verify` step (the deliberate divergence from DEC-003)
+### Why there is no `verify` step (the deliberate divergence from SDT-003)
 
 The patch lane keeps an independent verify because a patch fixes **known**
 behavior against a **known** expectation — there is something to verify against.

@@ -54,7 +54,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
     with "yes, via the size you already assign."
   - **The loop** — a `just calibration` view (or a `specs-by-stage` column) showing
     expected-vs-actual drift per spec/stage: are we systematically under- or
-    over-estimating? Feeds [DEC-009](decisions/DEC-009-business-value-metrics.md)
+    over-estimating? Feeds [SDT-009](decisions/SDT-009-business-value-metrics.md)
     (predicted-vs-realized), the orchestration **cost-gap** thread, and the
     project-close rollup (close is where the whole wave's drift is knowable).
   - **Discipline:** warn-only, never a gate. **Start cheap** — expected size +
@@ -104,7 +104,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
     disposition (the v0.5.18 close ritual already says dispositions happen at
     project close — nothing enforces it); print the final cost + value rollup.
   - **Predicted-vs-realized at close** — the natural home for
-    [DEC-009](decisions/DEC-009-business-value-metrics.md)'s loop: compare the
+    [SDT-009](decisions/SDT-009-business-value-metrics.md)'s loop: compare the
     brief's `value.thesis` / `success_signals` against what actually shipped, and
     record time-to-value (`created_at` → `shipped_at`). Closing is the *only*
     moment the whole wave is knowable.
@@ -166,7 +166,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
   edge up to the thesis*; #14's cross-project `depends_on:` is *a missing edge
   type*. Three symptoms, one missing check.
 
-  Phased like DEC-001:
+  Phased like SDT-001:
   - **Phase 1 — `decisions/INDEX.md`** (now-tier item 4 above). The decision
     axis, shippable on its own. Not a detour from the RTM; its first slice.
   - **Phase 2 — spec→DEC and spec→constraint closure**, warning on dangling
@@ -186,7 +186,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
       answer to it. Our analogue would be a `SPEC-NNN` tag in a test name, and
       nothing in the corpus has been counted for that yet.
 
-- **[DEC-011](decisions/DEC-011-roadmap-structure.md) — roadmap structure
+- **[SDT-011](decisions/SDT-011-roadmap-structure.md) — roadmap structure
   (drafted 2026-07-13). ✅ Phase 1 shipped v0.6.32 (2026-08-12); accepted.**
   Unifies the two roadmaps that already existed and disagreed: the template's
   **derived** roadmap (`just roadmap` = framed + planned stages) and standup's
@@ -196,7 +196,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
   optional `resume_when`/`target`), emitted via `just roadmap --json` so
   **standup consumes one typed surface** instead of re-parsing briefs. Optional +
   degradable (not every tracked repo is spec-driven). Sits **below** the
-  Goals/Plans layer and **beside** DEC-009 (a roadmap `goal` is where a
+  Goals/Plans layer and **beside** SDT-009 (a roadmap `goal` is where a
   `value_metric` attaches).
   - **Shipped:** the block is blessed in both variants' brief scaffold +
     `schema-reference.md`, parsed by `parse_declared_roadmap()` in `_lib.sh`,
@@ -213,7 +213,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
 
 - **Higher-level Goals + Plans layer (raised 2026-07-12).** A layer *above* the
   current `Repo → Project → Stage → Spec → Cycle` hierarchy, for capturing intent
-  at portfolio scale (and the parent of [DEC-011](decisions/DEC-011-roadmap-structure.md)'s
+  at portfolio scale (and the parent of [SDT-011](decisions/SDT-011-roadmap-structure.md)'s
   per-project roadmap — a Plan's roadmap is the union of its projects'):
   - **Plan** — groups **multiple Projects** into one initiative/program (a Project
     is a single wave; a Plan is the arc across several).
@@ -223,15 +223,15 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
 
   **Deliberately not designing the data model yet** — capture the intent first, let
   real use shape it. Strong tie to
-  [DEC-009](decisions/DEC-009-business-value-metrics.md): a Goal is the natural
-  parent of DEC-009's outcome-target / `value_metric` (value/outcome lives on a
+  [SDT-009](decisions/SDT-009-business-value-metrics.md): a Goal is the natural
+  parent of SDT-009's outcome-target / `value_metric` (value/outcome lives on a
   Goal), so the two should co-design. Open (later, not now): is a Plan a new
   artifact dir or just metadata linking existing `PROJ-*`? Do Goals live in a
   ledger (like `guidance/signals.yaml`) or as front-matter with links? How do
   goal↔plan↔project connections express — fields vs a link graph? Earn the design
   via a real Plan spanning ≥2 projects.
 
-- **[DEC-009](decisions/DEC-009-business-value-metrics.md) — measurable value +
+- **[SDT-009](decisions/SDT-009-business-value-metrics.md) — measurable value +
   time-to-value.** *(Flagged important 2026-07-12.)* Spine (outcome targets on the
   stage) is likely right, but the **metric-derivation aid** must be validated at a
   real project's *frame* (deriving the target metric live), **and it must handle
@@ -242,7 +242,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
   - **Gap noted 2026-11-08 — no outcome signal from outside the builder.**
     Raised by an external comparison (ByteByteGo's "How to Build Software You
     Can Trust", branch *Verified workflow → measure outcomes and reliability*).
-    DEC-009's `value_metric` measures *technical* targets the builder sets and
+    SDT-009's `value_metric` measures *technical* targets the builder sets and
     checks (routing accuracy, RTP, ms, MiB). Once a project ships, nothing records
     whether **anyone besides the maintainer** got value from it: no adoption,
     usage, issue, or user-feedback signal, and no post-ship reliability readout.
@@ -255,14 +255,14 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
 
 ## Deferred — accepted, phase/track pending
 
-- **[DEC-004](decisions/DEC-004-subagent-execution-mode.md) Phase 3** — mechanical
+- **[SDT-004](decisions/SDT-004-subagent-execution-mode.md) Phase 3** — mechanical
   per-agent `git worktree` isolation. Rule 2 ("one sub-agent, no interleaved tree
   ops") covers the hazard as convention; open Q1 (worth the bash-3.2 complexity?)
   unresolved. **Direction confirmed 2026-07-12: the guidance is right.** Added axis
   — if built, the isolation helper need not be bash; consider a compiled
   single-binary runtime (**Zig** or similar) that owns the worktree lifecycle more
-  safely, weighed against the zero-dep portability promise (see DEC-004 open Q1).
-- **[DEC-001](decisions/DEC-001-interface-contract.md) Phase 4** — an **MCP server**
+  safely, weighed against the zero-dep portability promise (see SDT-004 open Q1).
+- **[SDT-001](decisions/SDT-001-interface-contract.md) Phase 4** — an **MCP server**
   over the `--json` surface (`status` / `dash` / `validate` / cost as typed tools).
   Unblocked by Phase 1; a small, on-brand project that dogfoods the interface contract.
   - **"Turn the template into an app" (raised 2026-07-12) resolves *into* this.** The
@@ -273,7 +273,7 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
     server. Build it *as a real `PROJ` that dogfoods the template* (not speculative
     feature-work); that project also generates the orchestration-cost data the co-design
     item below needs. One move, two payoffs.
-- **[DEC-002](decisions/DEC-002-cost-convention.md)** — contribute the `cost.*`
+- **[SDT-002](decisions/SDT-002-cost-convention.md)** — contribute the `cost.*`
   convention upstream to ContextCore (which has no cost/USD convention). Proposed;
   ready prompt in the DEC appendix.
 
@@ -400,7 +400,7 @@ must land in that order.
      DEC as `active`. Wire the reader and lint the combination
      (`status: superseded` XOR `superseded_by: null`).
 
-   **Related, and a real question:** DEC-002, DEC-009 and DEC-011 hold allocated
+   **Related, and a real question:** SDT-002, SDT-009 and SDT-011 hold allocated
    IDs while being roadmap proposals with no binding force — a permanent ID with
    no field saying it isn't real. Either give them `status: proposed`, or don't
    burn an ID until acceptance. **Lean:** proposals live *here* in ROADMAP (which
@@ -518,13 +518,13 @@ These are shaped by real usage — start them *on* a live project, not in the ab
     the same harness pointed at the other cycle: **the scorer must not be a
     verifier**, and **record the misses, not just the catches.**
 
-- **DEC-009's derivation aid** (above) — the frame-time metric prompt + escape hatch.
+- **SDT-009's derivation aid** (above) — the frame-time metric prompt + escape hatch.
 - **#4 — contract-tests-as-guards kit** — a starter kit + named constraints
   (contrast-aa, state-not-color-only, compositor-only-keyframes) that turn subjective
   quality (motion/perf/a11y) into CI guards. A creative/visual project is its natural
   first user.
 - **#11 — client-handover artifact + user-vs-contributor docs split → a future DEC**
-  (the DEC-011 number went to roadmap structure; client-handover is unwritten and
+  (the SDT-011 number went to roadmap structure; client-handover is unwritten and
   will take the next free number when it earns one).
   A deliverable handover to the person you built it for (distinct from the internal
   agent↔agent `HANDOFF-*`). Needs a real external delivery to shape it.
@@ -534,11 +534,11 @@ These are shaped by real usage — start them *on* a live project, not in the ab
   in the **main loop** — `frame`/`design`/`ship` plus all cross-spec orchestration — is
   nullable today, and *pre-spec* framing (deciding the stage breakdown before any spec
   exists) has no home at all (no `stage.cost`). Net effect: recorded cost is
-  systematically **under-counted**, which quietly corrupts DEC-009's predicted-vs-realized
+  systematically **under-counted**, which quietly corrupts SDT-009's predicted-vs-realized
   loop. Two attribution boundaries:
   - **(a) session boundary** — a dedicated framing/orchestration session, one meter read
     at the end → a coarse `overhead` cost line. Portable; degrades to `null` where there's
-    no meter (DEC-005). Manual but honest.
+    no meter (SDT-005). Manual but honest.
   - **(b) sub-task boundary** — push the work into sub-agents (the *same* trick
     `build`/`verify` already use) and define **orchestration = session total −
     Σ(metered sub-agents)** — the top-level residual you can never sub-task to zero.
@@ -572,9 +572,9 @@ These are shaped by real usage — start them *on* a live project, not in the ab
   > `/cost` at stage close, paste one entry, let real numbers shape the tooling.
 
   Touches
-  [DEC-002](decisions/DEC-002-cost-convention.md) (cost convention),
-  [DEC-004](decisions/DEC-004-subagent-execution-mode.md) (delegated-exec cost
-  attribution), [DEC-009](decisions/DEC-009-business-value-metrics.md)
+  [SDT-002](decisions/SDT-002-cost-convention.md) (cost convention),
+  [SDT-004](decisions/SDT-004-subagent-execution-mode.md) (delegated-exec cost
+  attribution), [SDT-009](decisions/SDT-009-business-value-metrics.md)
   (predicted-vs-realized). Future home: its own DEC once it recurs.
 
 ## Candidate conventions — unearned, watching
@@ -584,7 +584,7 @@ These are shaped by real usage — start them *on* a live project, not in the ab
   the artifact.** Tooling that exposes the **contract** (read / governance / orchestration,
   `--json`, MCP) amplifies adoption; tooling that generates the **content / judgment**
   dissolves the discipline it's meant to enforce. A rule of thumb for every future
-  "should we automate this?" call. See DEC-001 Phase 4 above.
+  "should we automate this?" call. See SDT-001 Phase 4 above.
 - **Repo-level vision + idea parking lot.** The template captures direction well
   *once* an idea is a `PROJ-NNN` brief, but has no home for pre-commitment vision or
   a candidate-idea backlog. A workspace-level `ideas.md` is the **live experiment**;
@@ -666,7 +666,7 @@ These are shaped by real usage — start them *on* a live project, not in the ab
   2026-08-12) — needs a deliberate call, not a default.** The external source's
   central rule; we do not state it. Three violations surfaced without looking:
   the DEC schema forked between `docs/decisions/` and `variants/*/decisions/`
-  (now-tier item 3); two roadmaps that, in DEC-011's own words, "already exist
+  (now-tier item 3); two roadmaps that, in SDT-011's own words, "already exist
   and disagree"; and every variant file existing twice (two `AGENTS.md`, two full
   `docs/` trees, two `guidance/` trees).
 
@@ -738,7 +738,7 @@ These are shaped by real usage — start them *on* a live project, not in the ab
   a spec's cost lands in one copy and its `DEC-*` in another, `signals.yaml`
   diverges — which destroys the one thing the template exists to protect. Recorded
   here so the question doesn't get re-asked; it strengthens the case for
-  [DEC-004](decisions/DEC-004-subagent-execution-mode.md) Phase 3 rather than
+  [SDT-004](decisions/SDT-004-subagent-execution-mode.md) Phase 3 rather than
   competing with it. If the real need is *different instructions per agent*, that
   is a `guidance/agents/<name>.md` the handoff links (sibling of the toolchain
   brief), not a repo fork.
@@ -747,17 +747,17 @@ These are shaped by real usage — start them *on* a live project, not in the ab
 Trust".** A map of XP practice (Kent Beck) applied to trust and AI-assisted work.
 The template matched or went past it on evidence, agent contracts, estimates and
 review. The three gaps below had no equivalent here. A fourth, measuring outcomes
-from outside the builder, sits under DEC-009 above. The open question for each is
+from outside the builder, sits under SDT-009 above. The open question for each is
 *whether* and *how* to layer it in, not a commitment to build it.
 
 - **Product stage awareness: Explore / Expand / Extract (raised 2026-11-08) —
   below bar, needs a real project.** Beck's 3X model says the right amount of
   rigor depends on the product's stage: explore cheaply, expand to prove value,
   extract for dependable operation. The template has the Explore end (the spike
-  lane, DEC-012) and the Extract end (the release spec, DEC-006; the patch lane,
-  DEC-003). But a **project** gets the same full design→build→verify→ship cycle
+  lane, SDT-012) and the Extract end (the release spec, SDT-006; the patch lane,
+  SDT-003). But a **project** gets the same full design→build→verify→ship cycle
   whether it is a first experiment or a mature product, and nothing records which
-  stage it is in. DEC-009 already reaches for this twice: "value tracks stakes,
+  stage it is in. SDT-009 already reaches for this twice: "value tracks stakes,
   not size", and its open question on an "exploratory" escape hatch.
   - Possible shape: a project-level `phase: explore | expand | extract`, read by
     `status`/`dash`, which *advises* how much ceremony fits. It warns and never
@@ -819,7 +819,7 @@ from outside the builder, sits under DEC-009 above. The open question for each i
 
 - **Small, reversible steps (raised 2026-11-08) — below bar, two halves.** No
   section of `AGENTS.md` talks about reversibility; the only related rule is
-  rollback in the release pre-flight (DEC-006).
+  rollback in the release pre-flight (SDT-006).
   - **Small:** the XL/XXL "split it" warning works on the size *predicted* at
     design. Nothing reacts to a spec that turns out large. irradiance SPEC-049
     was reported at ~60M tokens over 4 sessions, and its first build slowed
@@ -852,7 +852,7 @@ constraints are honor-system (see #14). Its anti-patterns "rubber-stamping AI
 code" and "high coverage, weak tests" are already countered in instances by
 red-proof CI jobs (irradiance) and mutants shown red (diamond-exif). Its line
 "continuous delivery is not continuous deployment; deploy is not release" matches
-the separate release spec (DEC-006).
+the separate release spec (SDT-006).
 
 The gaps, cheapest first:
 
@@ -903,7 +903,7 @@ The gaps, cheapest first:
   `created_at` → `shipped_at` (lead time), patches against shipped specs (change
   failure), the defects view (what escaped). A read-only `dash` lens needs no new
   field, which satisfies "ship the reader with the field" in the easy direction.
-  It is also the first concrete step on the reliability half of DEC-009's
+  It is also the first concrete step on the reliability half of SDT-009's
   outside-outcome gap above. Advisory only, never a target: warn by default.
   - Caveat: a spec is not a deploy. Decide whether "deployment frequency"
     means specs shipped or releases cut before naming anything after DORA.
@@ -942,7 +942,7 @@ The gaps, cheapest first:
 
 - **One path to production (raised 2026-11-08) — one checklist line.**
   minimumcd: every deploy goes through the pipeline, no deploys from a local
-  machine, artifacts immutable after build, rollback on demand. DEC-008
+  machine, artifacts immutable after build, rollback on demand. SDT-008
   (provenance) and the release spec's rollback item cover most of it. The release
   pre-flight never asks whether the published artifact was built by CI or on a
   laptop. Add the question; whether each instance can answer "CI" is itself the
@@ -984,7 +984,7 @@ Two threads, deliberately deferred. Recorded so they aren't rediscovered:
   is stale.** It documents the namespaces we borrow as of an early read.
   A fetch on 2026-08-13 found ContextCore's registry now carries **eight** —
   `task` · `sprint` · `project` · `business` · `agent` · `insight` · `guidance` ·
-  `handoff`. DEC-002's own verification note (2026-06-18) recorded "only
+  `handoff`. SDT-002's own verification note (2026-06-18) recorded "only
   agent/project/sprint/task", so **it grew underneath us and nothing checks**.
   Also: their `insight.type` includes **`blocker`**, which our enum lacks, while
   `recommendation`/`observation` may be ours rather than theirs — so the two
@@ -994,7 +994,7 @@ Two threads, deliberately deferred. Recorded so they aren't rediscovered:
   `architecture`. Neither appears in ContextCore's insight namespace, and
   `deciders` solves a *general* problem for any agent-observability convention:
   you cannot otherwise tell a human decision from an agent one. This is
-  [DEC-002](decisions/DEC-002-cost-convention.md)'s sibling and can reuse the
+  [SDT-002](decisions/SDT-002-cost-convention.md)'s sibling and can reuse the
   drafting prompt in its appendix. **Do not propose `architecture`** — we
   concluded it is a category error (see now-tier item 3); proposing it would
   export a mistake upstream.
@@ -1081,7 +1081,7 @@ alone.
 
 ## Now-tier, added 2026-11-05 — a Go `sdt` binary, built incrementally
 
-**Decided in [DEC-014](decisions/DEC-014-go-sdt-binary.md).** The 2026-11 harvest
+**Decided in [SDT-014](decisions/SDT-014-go-sdt-binary.md).** The 2026-11 harvest
 found bash cannot reliably read the front-matter format (irradiance added Ruby
 and python3 to do it), and instances never receive template fixes. One optional
 Go binary answers both: real YAML handling, and `brew upgrade` as the update
@@ -1093,7 +1093,7 @@ Order:
    fallback; `validate` in the template's CI. This sets up the fallback chain
    `sdt` → `ruby` → bash that the binary will plug into.
 2. **First `sdt` spec:** `sdt validate`, `sdt fm get|set` (comment-preserving),
-   `sdt template-update`. Settle DEC-014's open questions first (source
+   `sdt template-update`. Settle SDT-014's open questions first (source
    location, version coupling, YAML library).
 3. **`sdt mcp serve`**, reusing brag's MCP patterns, once the CLI commands are
    stable. Update `CONTEXTCORE_ALIGNMENT.md` in the same change.
@@ -1104,7 +1104,7 @@ sequence in the 2026-08-13 update-path entry above: the update channel becomes
 an `sdt` command.
 
 > **Amended 2026-11-09:** the update channel shipped in bash first, as
-> `just template-update` (v0.6.49; DEC-014 amendment). On a dry run, four of
+> `just template-update` (v0.6.49; SDT-014 amendment). On a dry run, four of
 > the five instances with a `VERSION` file conflict in `_lib.sh` (1–3 hunks),
 > which holds back their script updates until that is resolved. skillport
 > updates completely after one `--take`. The four instances with no `VERSION`
@@ -1182,10 +1182,10 @@ Drop the line when this lands.
 
 **Not borrowed from OpenSpec, and why** (see also *Explicitly rejected* below):
 custom workflow schemas, stores and worksets (beta), the 30-tool skill
-installer. DEC-015 and DEC-005 already cover what we need. One smaller idea
+installer. SDT-015 and SDT-005 already cover what we need. One smaller idea
 is worth a separate look later: OpenSpec's `instructions <artifact> --json`
 (an agent asks "what does this step need for this change?") is a cheap
-extension of DEC-001.
+extension of SDT-001.
 
 ## Explicitly rejected — recorded so it isn't re-asked
 

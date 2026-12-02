@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-006
+  id: SDT-006
   type: decision
   confidence: 0.8
 status: accepted            # proposed | accepted | superseded
@@ -19,7 +19,7 @@ affected_scope:
 tags: [architecture, process, release, runtime, template]
 ---
 
-# DEC-006: a release-spec template with a generic runtime/operational pre-flight
+# SDT-006: a release-spec template with a generic runtime/operational pre-flight
 
 > **This is the template's own decision log** (meta). **Status: accepted —
 > shipped in v0.5.29.** It is upstream-candidate **B** from the bragfile
@@ -35,7 +35,7 @@ tags: [architecture, process, release, runtime, template]
 > in `--json`, via a new `get_spec_type` in `_lib.sh`); an AGENTS "During ship"
 > pointer; and `schema-reference.md` documenting the type. **Open questions,
 > resolved:** (1) new `release` type over plain `chore` — chose `release` for
-> legibility, mirroring how `patch` became first-class (DEC-003). (2) a `--release`
+> legibility, mirroring how `patch` became first-class (SDT-003). (2) a `--release`
 > flag over a separate recipe — chose the flag as the primitive, with a thin
 > `new-release-spec` wrapper for ergonomics (just's positional binding makes a
 > bare flag awkward on the recipe). (3)/(4) which categories are universal and
@@ -72,7 +72,7 @@ treat it as first-class; the architect scaffolds one when cutting a release.
 
 Kept **language- and platform-agnostic** — the categories are universal; the
 *instance* fills the tool-specific commands (the same "template ships the slot,
-the instance fills the truth" principle as DEC-004's toolchain brief). Each item
+the instance fills the truth" principle as SDT-004's toolchain brief). Each item
 is a **behavioral** check (does the released thing actually work on a real host),
 not a shape check:
 
@@ -132,7 +132,7 @@ not a shape check:
 
 1. **`task.type`** — a new `release` type (first-class in reports/filters) vs
    plain `chore`. Leaning `release` for legibility, mirroring how `patch` became
-   first-class (DEC-003).
+   first-class (SDT-003).
 2. **Scaffolding** — a `--release` flag on `new-spec` vs a separate
    `new-release-spec` recipe. (Prefer a flag; fewer recipes.)
 3. **How much is truly universal** — are all six categories portable, or is (2)

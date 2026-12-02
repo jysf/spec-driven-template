@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-014
+  id: SDT-014
   type: decision
   confidence: 0.7
 status: accepted            # proposed | accepted | superseded
@@ -16,7 +16,7 @@ affected_scope:
 tags: [architecture, tooling, distribution, yaml, mcp, go]
 ---
 
-# DEC-014: a typed core, when built, is an optional Go binary (`sdt`)
+# SDT-014: a typed core, when built, is an optional Go binary (`sdt`)
 
 > **This is the template's own decision log** (meta), separate from the
 > `decisions/` that ships *inside* each variant. **Accepted 2026-11-05.**
@@ -65,7 +65,7 @@ adopted incrementally and always optional.**
    weaker. A repo without `sdt` keeps working. The standalone rule holds: the
    template still installs nothing, and still never depends on ContextCore.
 4. **The contracts do not move.** Artifacts stay plain git-native Markdown with
-   YAML front matter. `--json` output keeps DEC-001's envelope and exit codes
+   YAML front matter. `--json` output keeps SDT-001's envelope and exit codes
    (`0` ok, `1` gate failure, `2` usage error). A command ported to `sdt` must
    produce the same output as its bash version, and `test.sh` asserts that.
 

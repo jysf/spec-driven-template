@@ -41,7 +41,7 @@ Read first (briefly — do NOT do a full cold-read; this is a spike):
 
 Rules for this session:
 - NO spec, NO failing tests, NO DEC-* required while exploring. Speed is
-  the value; `test-before-implementation` does not apply here (DEC-012).
+  the value; `test-before-implementation` does not apply here (SDT-012).
 - Do NOT ship user-facing behavior. If that's what we're doing, stop and
   tell me it's a spec.
 - Keep rough notes in the spike's ## Log — no structure required.

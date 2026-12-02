@@ -1,6 +1,6 @@
 ---
 insight:
-  id: DEC-011
+  id: SDT-011
   type: decision
   confidence: 0.6
 status: accepted            # proposed | accepted | rejected | deprecated | superseded
@@ -17,7 +17,7 @@ affected_scope:
 tags: [architecture, roadmap, interface-contract, portfolio, producer-consumer]
 ---
 
-# DEC-011: roadmap structure
+# SDT-011: roadmap structure
 
 > **This is the template's own decision log** (meta). **Status: accepted —
 > Phase 1 shipped v0.6.32 (2026-08-12).** It is grounded on two things that
@@ -64,7 +64,7 @@ Two constraints shape the fix:
 
 - **Producer → consumer.** The template is the producer; standup is the
   aggregating consumer/product. Roadmap structure must be designed so standup
-  consumes it through the typed `--json` surface (the DEC-001 Phase 4 direction),
+  consumes it through the typed `--json` surface (the SDT-001 Phase 4 direction),
   not by re-parsing briefs.
 - **Not every tracked repo is spec-driven.** standup tracks repos across three
   tiers (`.repo-context.yaml` → `.standup.yaml` declared-lite → generic git).
@@ -78,7 +78,7 @@ exposed through one `--json` contract.
 
 ### 1. Altitude — codify the project tier; defer the rest
 
-- **Project roadmap** — lives in the brief. **This is what DEC-011 codifies.**
+- **Project roadmap** — lives in the brief. **This is what SDT-011 codifies.**
 - **Plan roadmap** (cross-project) — **deferred to the Goals/Plans layer** (a
   future DEC). A Plan's roadmap is the union of its projects' roadmaps; do not
   design it until Plans exist.
@@ -106,7 +106,7 @@ de-dupes planned vs framed.
 - `framed`, `planned` — derived; `kind` is inferred, not authored.
 - `pillar` — declared, unframed theme coarser than a stage.
 - `goal` — declared, an **outcome** rather than work; the seam to
-  [DEC-009](DEC-009-business-value-metrics.md) (a roadmap `goal` is the natural
+  [SDT-009](SDT-009-business-value-metrics.md) (a roadmap `goal` is the natural
   place a `value_metric` attaches) and to the future Goals/Plans layer.
 
 ### 4. Horizon — buckets primary, trigger + date optional
@@ -118,15 +118,15 @@ de-dupes planned vs framed.
 - **`target: YYYY-MM-DD`** — optional; precise but discouraged as the *only*
   signal (a dated roadmap you can't hit is worse than a bucketed one you can).
 
-Rationale: matches the template's honest-escape-hatch pattern (DEC-005
-null-safety, DEC-009's exploratory hatch) and standup's deliberate date-avoidance.
+Rationale: matches the template's honest-escape-hatch pattern (SDT-005
+null-safety, SDT-009's exploratory hatch) and standup's deliberate date-avoidance.
 
 ### 5. The `--json` contract (the "feeds standup" deliverable)
 
 `just roadmap --json` emits the unified structure under the standard envelope, so
 standup consumes **one typed surface** and drops its bespoke brief parsing. This
 is the concrete producer↔consumer bridge and is exactly the typed-tool
-consumption DEC-001 Phase 4 formalizes.
+consumption SDT-001 Phase 4 formalizes.
 
 ### 6. Degradation
 
@@ -160,14 +160,14 @@ roadmap:
   Goals/Plans DEC when that layer earns design.
 - **Let standup keep parsing briefs itself.** *Rejected:* re-parsing the producer
   duplicates the schema in the consumer and blocks the portfolio view; the whole
-  point of DEC-001 is that consumers read `--json`, not files.
+  point of SDT-001 is that consumers read `--json`, not files.
 
 ## Consequences
 
 - **standup gets one truth.** It consumes `just roadmap --json` and can finally
   build the portfolio roadmap view off a stable envelope.
 - **Phase-4-aligned.** Roadmap becomes a typed surface an MCP server exposes for
-  free (DEC-001 Phase 4).
+  free (SDT-001 Phase 4).
 - **A new optional front-matter to maintain.** `roadmap:` joins the schema; small,
   and gated by drift-guard + `just validate` like the rest.
 - **Producer/consumer coupling is now explicit** — a good thing, but it means
@@ -175,7 +175,7 @@ roadmap:
 
 ## Open questions
 
-1. **`goal` vs DEC-009 `value_metric` — one concept or two?** *(Still open.)* Is
+1. **`goal` vs SDT-009 `value_metric` — one concept or two?** *(Still open.)* Is
    a roadmap `goal` item the *same* object a `value_metric` attaches to, or a
    lighter pointer to it? Resolve alongside the Goals/Plans layer; they likely
    converge. Phase 1 ships `goal` as a `kind` value with no metric attached, so
@@ -217,8 +217,8 @@ roadmap:
 
 ---
 
-*Relationship: DEC-011 sits **below** the future Goals/Plans layer (a Plan
-aggregates project roadmaps) and **beside** [DEC-009](DEC-009-business-value-metrics.md)
+*Relationship: SDT-011 sits **below** the future Goals/Plans layer (a Plan
+aggregates project roadmaps) and **beside** [SDT-009](SDT-009-business-value-metrics.md)
 (a roadmap `goal` is where a value metric attaches). It **consumes**
-[DEC-001](DEC-001-interface-contract.md)'s `--json` contract and is a natural
+[SDT-001](SDT-001-interface-contract.md)'s `--json` contract and is a natural
 tool in its Phase 4 MCP surface.*

@@ -3,7 +3,7 @@
 #
 # ONE handoff per delegated CYCLE. With build and verify on different agents you
 # get two per spec; `handoff.cycle` distinguishes them and picks `to_agent` from
-# `.repo-context.yaml` → spec.agent.tier_map.<cycle> (DEC-005).
+# `.repo-context.yaml` → spec.agent.tier_map.<cycle> (SDT-005).
 #
 # The scaffolded file carries a `handback:` block the executing agent fills in —
 # including a real tokens_total — which `just handback-sync` then transcribes
