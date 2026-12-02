@@ -251,7 +251,7 @@ if [ "$BANDS_SHOWN" = "1" ]; then
         done
         echo "  ${DIM}An Agent result and a transcript sum for one cycle were measured 26× apart."
         echo "  Compare within one: just calibration --basis transcript (docs/cost-tracking.md \"Basis\").${RESET}"
-    elif [ "$BAND_BASIS_COUNT" = 1 ] && printf '%s' "$BAND_BASIS_TALLY" | grep -qE '^(unrecorded|-) '; then
+    elif [ "$BAND_BASIS_COUNT" = 1 ] && grep -qE '^(unrecorded|-) ' <<<"$BAND_BASIS_TALLY"; then
         echo "${DIM}No spec in these bands records how its cost was measured (cost session \`basis:\`),"
         echo "so nothing here can tell a transcript sum from an Agent result.${RESET}"
     fi

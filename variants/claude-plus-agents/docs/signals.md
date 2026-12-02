@@ -54,6 +54,11 @@ relevant).
 `open` and `watch` are the **non-terminal** states — the ones a close must walk.
 Everything else is settled.
 
+`just validate` reads the ledger. An entry that is missing `id`, `type` or
+`status`, or that doesn't start with `- id:`, fails the gate: the dashboards
+can't read it, or it silently drops out of the open count. A `type` or
+`status` outside the lists above only warns.
+
 ## The codification bar (lessons only — unchanged)
 
 A `type: lesson` only graduates to `codified` once its evidence meets the

@@ -139,8 +139,9 @@ while IFS= read -r pdir; do
         # dependency (the normal case while framing a stage) can't fail the gate.
         while IFS= read -r dep; do
             [ -n "$dep" ] || continue
-            if ! find "${pdir}/specs" -maxdepth 2 -type f -name "${dep}-*.md" \
-                    ! -name '*-timeline.md' 2>/dev/null | grep -q .; then
+            # -print -quit, not `| grep -q .` (SIGPIPE under pipefail).
+            if [ -z "$(find "${pdir}/specs" -maxdepth 2 -type f -name "${dep}-*.md" \
+                    ! -name '*-timeline.md' -print -quit 2>/dev/null)" ]; then
                 depends_notes="${depends_notes}    ${name}: depends_on '${dep}' (no such spec yet)"$'\n'
             fi
         done < <(get_spec_depends_on "$f")
@@ -287,6 +288,28 @@ while IFS= read -r f; do
     fi
 done < <(find_all_spikes)
 
+# ── Signals ledger (guidance/signals.yaml) ──────────────────────────────────
+# Nothing else reads the ledger until `just status` / `dash signals` /
+# close-project, so without this a broken entry surfaced only there (onyx
+# feedback 2026-11-24). An entry missing id/type/status FAILS: it is unreadable
+# or silently drops out of the open count. An unknown type/status only warns.
+signal_notes=""
+SIGNALS_FILE="${REPO_ROOT}/guidance/signals.yaml"
+if [ -f "$SIGNALS_FILE" ]; then
+    while IFS=$'\t' read -r slabel sprobs; do
+        [ -n "$slabel" ] || continue
+        off_names+=("$slabel"); off_problems+=(" ${sprobs}"); off_kinds+=("signal"); off_messages+=("")
+        [ "$JSON_OUT" = 1 ] || printf "  %-52s invalid/missing: %s\n" "$slabel" "$sprobs"
+        offenders=$((offenders + 1))
+    done < <(signals_ledger_problems "$SIGNALS_FILE")
+    # awk -F'\t', not `read`: tab is IFS whitespace, so read collapses empty fields.
+    signal_notes=$(emit_signals_tsv "$SIGNALS_FILE" | awk -F'\t' \
+        -v types="$VALID_SIGNAL_TYPE" -v stats="$VALID_SIGNAL_STATUS" '
+        $1 == "" { next }
+        $2 != "" && index(types, " " $2 " ") == 0 { printf "    %s: type=%s\n", $1, $2 }
+        $3 != "" && index(stats, " " $3 " ") == 0 { printf "    %s: status=%s\n", $1, $3 }')
+fi
+
 # ── Front-matter PARSE check ────────────────────────────────────────────────
 # Runs the parser to a temp file with its exit code captured — NOT in a
 # `done < <(…)` loop, which hides a crash from `set -e` and would report green.
@@ -406,6 +429,12 @@ fi
 if [ -n "$depends_notes" ]; then
     warn "validate: depends_on references a spec that doesn't exist yet (advisory — not enforced):"
     printf '%s' "$depends_notes"
+fi
+
+# Advisory: a signal type/status outside the documented vocabulary.
+if [ -n "$signal_notes" ]; then
+    warn "validate: unrecognized signal type/status in guidance/signals.yaml (advisory — documented types:${VALID_SIGNAL_TYPE}statuses:${VALID_SIGNAL_STATUS}):"
+    printf '%s\n' "$signal_notes"
 fi
 
 # Advisory: no YAML parser, so the parse check was the weaker bash heuristic.
