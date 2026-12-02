@@ -185,6 +185,16 @@ was reported as **362 specs (352 shipped) · 208 DECs across 8 live instances**.
       system choosing "exists". It is an input to the open question, not an
       answer to it. Our analogue would be a `SPEC-NNN` tag in a test name, and
       nothing in the corpus has been counted for that yet.
+    - **A second worked answer, which splits the question (Sabatelli,
+      "Pinky swear", read 2026-12-02).** Each rule carries a `Check:` line
+      naming the test or drill that proves it, or the literal `none`. That
+      answers **exists**, and `none` stays visible instead of reading as a
+      missing edge. **Current** is answered by something else: an LLM reviewer
+      on every change that traces each rule the change could affect through the
+      code. It does not walk a matrix, and there is no glue code. So one system
+      answers both halves, with two different mechanisms. It is still an input,
+      not an answer: it is one author, and its evidence is two planted bugs and
+      anecdotes. Detail under the 2026-11-22 contract-doc item.
 
 - **[DEC-011](decisions/DEC-011-roadmap-structure.md) — roadmap structure
   (drafted 2026-07-13). ✅ Phase 1 shipped v0.6.32 (2026-08-12); accepted.**
@@ -1186,6 +1196,74 @@ installer. DEC-015 and DEC-005 already cover what we need. One smaller idea
 is worth a separate look later: OpenSpec's `instructions <artifact> --json`
 (an agent asks "what does this step need for this change?") is a cheap
 extension of DEC-001.
+
+> **Amended 2026-12-02 — the reader above only catches changes someone
+> declared** (provenance: Alessandro Sabatelli, "Pinky swear",
+> puterlab.com/blog/pinky-swear, 2026-11-29, read against this item). The post
+> describes the same artifact: user-visible promises with permanent IDs and
+> Given/When/Then, where a change keeps every promise or edits it in the same
+> commit. It adds a **witness**: a model reviewer on every pull request.
+>
+> **The gap it exposes in item 2.** The ship-time warning fires when a spec
+> *claims* a contract change and its diff does not touch the contract. That
+> catches a declared change that wasn't written down. It cannot catch the class
+> this item was raised for: a guarantee broken by a change that never mentions
+> it. SPEC-113 ("the pinned path simply never reaches them") is that class. Keep
+> item 2, because it is cheap and deterministic, but it is not the reader that
+> addresses the crustyimg bug wave.
+>
+> **What to take, warn-only throughout:**
+>
+> 5. **Verify check 9 in `AGENTS.md`, both variants, replacing item 4's one
+>    line.** For each contract rule this spec's surface could affect, start
+>    where the rule starts (the command's entry point, the input boundary) and
+>    read down through the code it depends on: callers, init order, what
+>    registers when. Do not stop at the diff. Then ask whether the rule's
+>    Then is still true. The post's second planted bug is the argument: a
+>    removed notify call in reload code broke a boot promise through init
+>    order, and the diff touched no boot code. Doing this inside verify, not in
+>    a new CI job, keeps it in the metered cycle and adds no dependency.
+> 6. **"Broken" requires a named path.** A rule counts as broken only if the
+>    verifier can name the code path that makes its Then false. It is the rule
+>    that keeps a model check from crying wolf, and it fits "warn by default".
+>    A false alarm is a spec bug: tighten the rule.
+> 7. **A quiet check shows its work.** The verifier lists every rule it
+>    checked, kept or broken, in the verify handback, so "no findings" is
+>    tellable apart from "never looked".
+> 8. **The rule shape for the `## Invariants` stub in item 3:** a permanent ID
+>    (`AREA-N`, never reused; retired rules stay, struck through, with date and
+>    reason), Given/When/Then (a "never" rule has no When), a `Status:` and a
+>    `Check:` naming the test or drill that proves it, or `none`. Statuses:
+>    `true on main`, `broken (#issue)`, `untested` (code exists, nothing
+>    proves it), `not built`. The post's device spec adds `true on main, not
+>    deployed` and `live` (checked on the device, dated): merged is not
+>    running. Offer those two for instances with a runtime that outlives a
+>    merge, and tie them to DEC-006's pre-flight, not a new ritual.
+> 9. **Cite rule IDs in commits and specs.** This is the contract→code edge
+>    the RTM's Phase 3 lacks, and it costs nothing.
+> 10. **Bootstrap from existing code.** An instance with a hand-built contract
+>    (crustyimg, bragfile000) gets an agent pass that rewrites it into rule
+>    shape, with every rule starting as `untested` unless a named check proves
+>    it. The post's own device spec was under half verified on the day it was
+>    written, and writing it caught a privacy bug. An honest map is useful
+>    before anything enforces it.
+>
+> **Assert in `test.sh`:** item 2's assertions are unchanged. Items 5–7 are
+> prose in `AGENTS.md`, and the suite cannot check a model's reading. Assert
+> only that both variants carry the verify line (variant parity), and say
+> plainly that this is a presence check on instructions, not a reader.
+>
+> **Not taken:** a template-shipped GitHub Action that runs a model on every
+> PR (a dependency and a per-PR cost outside the metered cycles; an instance
+> can add one); CODEOWNERS on the spec (solo builders, the same reason as
+> AIUP's business-review gate); "observable to a user only" as a hard rule
+> (crustyimg's invariants are CLI-contract level and are the evidence for this
+> item; keep it as advice).
+>
+> **Still open before building:** the classification of crustyimg's 45
+> `type: bug` specs that this item already asks for. The post is N=1 outside
+> evidence. It changes how to build the reader, not whether the item has met
+> the bar. The instances already show that.
 
 ## Explicitly rejected — recorded so it isn't re-asked
 
