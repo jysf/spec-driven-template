@@ -2,6 +2,19 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-01 — ci.yml guards cover both variants and pin the cancel scope (v0.6.56)
+
+Follow-up to v0.6.55, from verifying it on main.
+
+- **`test.sh` checks both variants' `ci.yml`.** The trigger checks ran only on
+  the claude-only scaffold, so the claude-plus-agents copy could drift
+  unnoticed. They now live in `assert_ci_triggers` and run on each scaffold.
+- **The cancel check requires the PR-only expression.** It used to accept any
+  `cancel-in-progress:` line, so `true`, which also cancels runs on `main`,
+  passed. It now fails unless the value is limited to `pull_request`.
+- **`selftest.yml` uses `actions/checkout@v7`**, matching the shipped
+  `ci.yml`. This is the maintainer workflow; instances never get it.
+
 ## 2026-12-01 — ci.yml stops running every PR commit twice (v0.6.55)
 
 The shipped `ci.yml` triggered on a bare `push:` plus `pull_request:`. A bare
