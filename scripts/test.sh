@@ -166,6 +166,19 @@ else
     pass "init removes the template's selftest workflow"
 fi
 assert_file ".github/workflows/ci.yml"
+# A bare `push:` also fires on PR branches, so every PR commit ran CI twice —
+# in a private instance (monorail-000) that ate the free Actions minutes in
+# ten days. The push trigger must be scoped to branches; PRs ride pull_request.
+ci_push_next=$(awk '/^  push:[[:space:]]*$/ { getline; print; exit }' .github/workflows/ci.yml)
+case "$ci_push_next" in
+    *branches:*) pass "ci.yml scopes its push trigger to branches (no double runs on PR commits)" ;;
+    *) fail "ci.yml has a bare push: trigger — every PR commit would run CI twice (next line: '${ci_push_next}')" ;;
+esac
+if grep -q "cancel-in-progress:" .github/workflows/ci.yml; then
+    pass "ci.yml cancels superseded PR runs"
+else
+    fail "ci.yml has no concurrency cancel-in-progress — superseded PR runs keep spending minutes"
+fi
 assert_file "VERSION"
 pass "init keeps VERSION (template provenance survives, per CONTRIBUTING)"
 assert_file "LICENSE"

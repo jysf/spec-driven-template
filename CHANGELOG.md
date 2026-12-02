@@ -2,6 +2,31 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-01 — ci.yml stops running every PR commit twice (v0.6.55)
+
+The shipped `ci.yml` triggered on a bare `push:` plus `pull_request:`. A bare
+`push:` fires on every branch, PR branches included, so each PR commit ran the
+workflow twice. Public repos don't notice; private ones pay. monorail-000, a
+private instance, ran 603 jobs from 312 runs (~1,880 minutes) in its first 10
+days and used up the account's free 2,000-minute cap. It fixed its own copy
+(monorail PR #59) and filed the feedback; this is the stack-agnostic part.
+
+- **Triggers scoped in both variants**: `push` only on `main`, `pull_request`
+  for PR branches, plus `workflow_dispatch` for a manual run.
+- **Concurrency**: a new commit on a PR cancels that PR's run still in
+  progress; runs on `main` always finish.
+- **No docs-only skip shipped.** The header notes that an instance can add a
+  `paths-ignore:` skip, but only after checking which prose files its gates
+  read: `cost-audit` and `validate` read markdown front matter, so a blanket
+  `**/*.md` skip would hide real failures.
+- **`actions/checkout@v4` → `@v7`** in both `ci.yml` files. v6 moves persisted
+  credentials to a separate file and v7 blocks fork checkout under
+  `pull_request_target`/`workflow_run`; neither affects these workflows.
+- **`test.sh`** asserts the scaffolded `ci.yml` scopes its push trigger and
+  cancels superseded runs.
+
+Existing instances: `just template-update` brings the new `ci.yml` in.
+
 ## 2026-11-25 — just pr-body writes the PR description AGENTS.md §13 asks for (v0.6.54)
 
 AGENTS.md §13 listed what a PR description must carry (project, stage, spec,

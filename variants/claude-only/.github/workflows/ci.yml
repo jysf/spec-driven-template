@@ -1,12 +1,26 @@
 name: CI
 
 # Language-agnostic spec-driven gates. The cost-capture audit runs on every
-# push/PR (AGENTS.md §4 / docs/cost-tracking.md). Your app's build/test/lint
-# jobs are project-specific — add them here per your stack. A license-policy
-# job is optional and per-language; see docs/license-policy.md to wire one in.
+# pull request and on pushes to main (AGENTS.md §4 / docs/cost-tracking.md).
+# Your app's build/test/lint jobs are project-specific — add them here per
+# your stack. A license-policy job is optional and per-language; see
+# docs/license-policy.md to wire one in.
+#
+# Triggers are scoped on purpose. A bare `push:` also fires on PR branches, so
+# every PR commit ran twice; in a private repo that spends Actions minutes.
+# To skip CI for docs-only changes, add `paths-ignore:` to pull_request — but
+# first check which prose files the gates above read (cost-audit and validate
+# read markdown front matter), or the skip will hide real failures.
 on:
   push:
+    branches: [main]   # PR branches are covered by pull_request
   pull_request:
+  workflow_dispatch:
+
+# A new commit on a PR cancels that PR's run still in progress; main always finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cost-data:
@@ -14,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: cost-audit (shipped specs have build/verify cost; AGENTS §4)
         run: ./scripts/cost-audit.sh
