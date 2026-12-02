@@ -169,16 +169,24 @@ assert_file ".github/workflows/ci.yml"
 # A bare `push:` also fires on PR branches, so every PR commit ran CI twice —
 # in a private instance (monorail-000) that ate the free Actions minutes in
 # ten days. The push trigger must be scoped to branches; PRs ride pull_request.
-ci_push_next=$(awk '/^  push:[[:space:]]*$/ { getline; print; exit }' .github/workflows/ci.yml)
-case "$ci_push_next" in
-    *branches:*) pass "ci.yml scopes its push trigger to branches (no double runs on PR commits)" ;;
-    *) fail "ci.yml has a bare push: trigger — every PR commit would run CI twice (next line: '${ci_push_next}')" ;;
-esac
-if grep -q "cancel-in-progress:" .github/workflows/ci.yml; then
-    pass "ci.yml cancels superseded PR runs"
-else
-    fail "ci.yml has no concurrency cancel-in-progress — superseded PR runs keep spending minutes"
-fi
+# Superseded PR runs must be cancelled, but only PR runs: a bare
+# `cancel-in-progress: true` would also cancel runs on main. Called once per
+# variant, since the two ci.yml files are separate copies that can drift.
+assert_ci_triggers() {  # assert_ci_triggers LABEL
+    local label="$1" ci=".github/workflows/ci.yml" push_next cancel_line
+    push_next=$(awk '/^  push:[[:space:]]*$/ { getline; print; exit }' "$ci")
+    case "$push_next" in
+        *branches:*) pass "${label}: ci.yml scopes its push trigger to branches (no double runs on PR commits)" ;;
+        *) fail "${label}: ci.yml has a bare push: trigger — every PR commit would run CI twice (next line: '${push_next}')" ;;
+    esac
+    cancel_line=$(grep "cancel-in-progress:" "$ci" || true)
+    case "$cancel_line" in
+        *"github.event_name == 'pull_request'"*) pass "${label}: ci.yml cancels superseded PR runs, never main's" ;;
+        "") fail "${label}: ci.yml has no concurrency cancel-in-progress — superseded PR runs keep spending minutes" ;;
+        *) fail "${label}: ci.yml cancel-in-progress is not limited to pull_request — it would cancel runs on main ('${cancel_line}')" ;;
+    esac
+}
+assert_ci_triggers "claude-only"
 assert_file "VERSION"
 pass "init keeps VERSION (template provenance survives, per CONTRIBUTING)"
 assert_file "LICENSE"
@@ -3809,6 +3817,7 @@ else
     fail "init did not select claude-plus-agents (got '$(cat .variant 2>/dev/null)')"
 fi
 assert_file "projects/_templates/handoff.md"
+assert_ci_triggers "plus-agents"
 
 # The variant's own gates must pass on a fresh scaffold.
 if just validate >/dev/null 2>&1; then
