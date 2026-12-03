@@ -2,6 +2,37 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-02 — spike ids stop repeating, no `| grep -q` under pipefail, validate reads signals.yaml (v0.6.57)
+
+Two reports from monorail-000 (onyx), both in template-owned scripts the
+instance can't fix for itself.
+
+- **`next_id` scans `spikes/`.** `_id_artifact_dirs` listed `projects` and the
+  decisions dir only. Spikes live at the repo root (DEC-012), so `next_id SPIKE`
+  always returned SPIKE-001 and `id-audit` never saw a spike. In onyx, two new
+  spikes in a row came out as SPIKE-001 and had to be renamed by hand. Adding
+  `spikes` covers `spikes/`, `spikes/done/`, other worktrees and other refs.
+  `test.sh`: a new spike after an archive gets SPIKE-002, and `id-audit` fails
+  on an open spike reusing an archived spike's id.
+- **No script pipes into `grep -q`.** `grep -q` exits on its first match, the
+  command feeding it is killed by SIGPIPE, and under `pipefail` a match reads
+  as a miss. It only shows once the output outruns the pipe buffer (onyx: wrong
+  20 of 20 times at 829 KB, 0 of 20 at 179 B). The two `find | grep -q .`
+  checks (variant detection in `_lib.sh`, `depends_on` in `validate.sh`) now use
+  `find … -print -quit`; `calibration.sh` and 120 sites in `test.sh` grep a
+  here-string. Where `test.sh` piped a command (not a variable), it now
+  captures first with `_o=$(cmd) && grep … <<<"$_o"`, so a failing command still
+  fails the check, as `pipefail` made it before. A new suite check fails on any
+  `| grep -q` in `scripts/`, the way the `| head` check does.
+- **`just validate` reads `guidance/signals.yaml`.** Before, nothing parsed the
+  ledger until `just status`, `dash signals` or `close-project`. An entry
+  missing `id`, `type` or `status`, or one that doesn't start with `- id:`,
+  now fails the gate: the parser can't see it, or it drops out of the open
+  count. An unknown type or status only warns. `docs/signals.md` says so in
+  both variants.
+
+Existing instances: `just template-update` brings the scripts in.
+
 ## 2026-12-01 — ci.yml guards cover both variants and pin the cancel scope (v0.6.56)
 
 Follow-up to v0.6.55, from verifying it on main.

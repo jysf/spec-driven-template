@@ -215,7 +215,7 @@ for tp in docs/ROADMAP.md docs/blog docs/sessions docs/talks docs/harvests \
     [ ! -e "$tp" ] || fail "init left template content in the instance: ${tp}"
 done
 pass "init removes the template's maintainer docs and the example project + DEC"
-if find feedback reports -name '20*.md' 2>/dev/null | grep -q .; then
+if _o=$(find feedback reports -name '20*.md' 2>/dev/null) && grep -q . <<<"$_o"; then
     fail "init left other instances' feedback or sample reports: $(find feedback reports -name '20*.md' | tr '\n' ' ')"
 else
     pass "init removes dated feedback and sample reports"
@@ -389,12 +389,12 @@ assert_contains "$ARCHIVED" "^shipped_at: [0-9]{4}-[0-9]{2}-[0-9]{2}$" \
     "archive-spec stamps shipped_at into the front-matter"
 # The stage-shipped message must be an observation, not a completion
 # claim — the stage's backlog may still list unwritten specs.
-if printf '%s\n' "$archive_out" | grep -qE "All specs for .* are shipped\."; then
+if grep -qE "All specs for .* are shipped\." <<<"$archive_out"; then
     fail "archive-spec prints false-positive 'All specs … are shipped' claim"
 else
     pass "archive-spec does not claim stage completion"
 fi
-if printf '%s\n' "$archive_out" | grep -qE "No active specs remain for STAGE-002"; then
+if grep -qE "No active specs remain for STAGE-002" <<<"$archive_out"; then
     pass "archive-spec reports observation (no active specs remain)"
 else
     fail "archive-spec missing expected 'No active specs remain' message"
@@ -421,7 +421,7 @@ else
     pass "review: all bullet paths are repo-relative"
 fi
 # Sanity-check that it found the archived spec (relative).
-if printf '%s\n' "$review_out" | grep -qE "^- projects/PROJ-001-example-mvp/specs/done/SPEC-002-test-spec\.md"; then
+if grep -qE "^- projects/PROJ-001-example-mvp/specs/done/SPEC-002-test-spec\.md" <<<"$review_out"; then
     pass "review: includes archived spec as relative path"
 else
     fail "review: archived spec missing from output"
@@ -435,7 +435,7 @@ assert_cmd_fails "just weekly-review is removed (consolidated to review)" just w
 # ============================================================
 lifetime_out=$(just lifetime-report 2>&1)
 # It prints the synthesis prompt.
-if printf '%s\n' "$lifetime_out" | grep -q "Lifetime Report"; then
+if grep -q "Lifetime Report" <<<"$lifetime_out"; then
     pass "lifetime-report: prints the synthesis prompt"
 else
     fail "lifetime-report: prompt header missing"
@@ -443,7 +443,7 @@ fi
 # The reason for the port: a dated `Generated: <today>` line, distinct from the
 # git-span / project-history dates. Must equal today's date.
 today_date=$(date +%Y-%m-%d)
-if printf '%s\n' "$lifetime_out" | grep -qE "^Generated: ${today_date}$"; then
+if grep -qE "^Generated: ${today_date}$" <<<"$lifetime_out"; then
     pass "lifetime-report: emits 'Generated: <today>' line"
 else
     fail "lifetime-report: missing dated 'Generated: ${today_date}' line"
@@ -457,19 +457,19 @@ fi
 
 # --- lifetime-data: the same history as a self-contained, LLM-free report ---
 lifetime_data=$(just lifetime-data 2>&1)
-if printf '%s\n' "$lifetime_data" | grep -q "Lifetime Data Report"; then
+if grep -q "Lifetime Data Report" <<<"$lifetime_data"; then
     pass "lifetime-data: prints the self-contained data report header"
 else
     fail "lifetime-data: data report header missing"
 fi
 # The at-a-glance count block is data-mode only.
-if printf '%s\n' "$lifetime_data" | grep -q "Lifetime at a glance"; then
+if grep -q "Lifetime at a glance" <<<"$lifetime_data"; then
     pass "lifetime-data: includes the at-a-glance block"
 else
     fail "lifetime-data: missing the at-a-glance block"
 fi
 # Data mode must NOT carry the LLM synthesis wrapper (that's prompt mode).
-if printf '%s\n' "$lifetime_data" | grep -q "copy everything below this line into Claude"; then
+if grep -q "copy everything below this line into Claude" <<<"$lifetime_data"; then
     fail "lifetime-data: wrongly includes the LLM synthesis prompt"
 else
     pass "lifetime-data: is LLM-free (no synthesis prompt)"
@@ -542,7 +542,7 @@ daily_out=$(just report-daily 2>&1)
 daily_file="reports/daily/$(date +%Y-%m-%d).md"
 assert_file "$daily_file"
 # Output should start with the header
-if printf '%s\n' "$daily_out" | grep -q "^# Daily report — "; then
+if grep -q "^# Daily report — " <<<"$daily_out"; then
     pass "report-daily prints header to stdout"
 else
     fail "report-daily did not print expected header"
@@ -661,7 +661,7 @@ assert_cmd_fails "just daily-status-report is removed (consolidated to report st
 # 16) just backlog (spec-grained "what's next" view)
 # ============================================================
 backlog_out=$(just backlog 2>&1)
-if printf '%s\n' "$backlog_out" | grep -q "^Backlog for "; then
+if grep -q "^Backlog for " <<<"$backlog_out"; then
     pass "backlog prints header for active project"
 else
     fail "backlog header missing"
@@ -670,14 +670,14 @@ fi
 # include the four "(not yet written)" entries from STAGE-001 (the
 # example project ships these). Surface at least one to confirm
 # parsing works.
-if printf '%s\n' "$backlog_out" | grep -qE "Typed error classes|Env-var loader|Health check"; then
+if grep -qE "Typed error classes|Env-var loader|Health check" <<<"$backlog_out"; then
     pass "backlog surfaces un-promoted bullets from active stage"
 else
     fail "backlog did not surface un-promoted bullets"
 fi
 # In-flight section should mention SPEC-001 (the example spec is in
 # design cycle in the example project).
-if printf '%s\n' "$backlog_out" | grep -q "SPEC-001"; then
+if grep -q "SPEC-001" <<<"$backlog_out"; then
     pass "backlog lists in-flight specs"
 else
     fail "backlog missing in-flight spec"
@@ -691,21 +691,21 @@ pass "backlog --all exits cleanly"
 # 17) just roadmap (stage-grained view)
 # ============================================================
 roadmap_out=$(just roadmap 2>&1)
-if printf '%s\n' "$roadmap_out" | grep -q "^Roadmap for "; then
+if grep -q "^Roadmap for " <<<"$roadmap_out"; then
     pass "roadmap prints header for active project"
 else
     fail "roadmap header missing"
 fi
 # STAGE-001 should appear with its date range. The example ships
 # with status: active, so we expect the active bucket.
-if printf '%s\n' "$roadmap_out" | grep -qE "STAGE-001-foundational-infra.*active"; then
+if grep -qE "STAGE-001-foundational-infra.*active" <<<"$roadmap_out"; then
     pass "roadmap renders the active stage with bucket"
 else
     fail "roadmap did not render active stage correctly"
 fi
 # Spec counts should appear for the active row (1 in flight, 4 backlog
 # from the example project).
-if printf '%s\n' "$roadmap_out" | grep -qE "1 in flight, 4 backlog"; then
+if grep -qE "1 in flight, 4 backlog" <<<"$roadmap_out"; then
     pass "roadmap shows correct spec counts for active stage"
 else
     fail "roadmap spec counts wrong or missing"
@@ -713,22 +713,22 @@ fi
 # Planned-but-unframed stages from the brief's ## Stage Plan (ROADMAP
 # #8). The example brief plans two "(not yet defined)" stages that
 # have no STAGE-*.md file yet; they should surface as "planned".
-if printf '%s\n' "$roadmap_out" | grep -qE "planned .*Auth \+ primary flow"; then
+if grep -qE "planned .*Auth \+ primary flow" <<<"$roadmap_out"; then
     pass "roadmap surfaces planned-but-unframed stages from the brief"
 else
     fail "roadmap did not surface planned stages"
 fi
 # A stage that IS framed (STAGE-001 has a file) must NOT be re-listed
 # as planned — no double-counting between the file loop and the plan.
-if printf '%s\n' "$roadmap_out" | grep -E "STAGE-001" | grep -q "planned"; then
+if _o=$(grep -E "STAGE-001" <<<"$roadmap_out") && grep -q "planned" <<<"$_o"; then
     fail "roadmap double-listed a framed stage as planned"
 else
     pass "roadmap does not double-list framed stages as planned"
 fi
 # --json exposes the same planned rows in a `planned` array.
 roadmap_json=$(just roadmap --json 2>&1)
-if printf '%s\n' "$roadmap_json" | grep -q '"bucket":"planned"' \
-    && printf '%s\n' "$roadmap_json" | grep -q '"title":"Auth + primary flow"'; then
+if grep -q '"bucket":"planned"' <<<"$roadmap_json" \
+    && grep -q '"title":"Auth + primary flow"' <<<"$roadmap_json"; then
     pass "roadmap --json includes planned stages"
 else
     fail "roadmap --json missing planned stages"
@@ -737,7 +737,7 @@ fi
 # --- The DECLARED half of the roadmap (DEC-011) -----------------------------
 # Absent by default: a brief with no roadmap: block emits an empty bucket, and
 # nothing else about the output changes.
-if printf '%s\n' "$roadmap_json" | grep -q '"declared":\[\]'; then
+if grep -q '"declared":\[\]' <<<"$roadmap_json"; then
     pass "roadmap --json emits an empty declared bucket by default"
 else
     fail "roadmap --json missing the declared bucket"
@@ -761,33 +761,33 @@ awk 'NR==1 && /^---$/ {
      } { print }' "$SCRATCH/brief.orig" > "$ACTIVE_BRIEF"
 
 lib_rows=$(bash -c 'REPO_ROOT="$(pwd)"; source scripts/_lib.sh; parse_declared_roadmap "$(dirname "'"$ACTIVE_BRIEF"'")"')
-if printf '%s\n' "$lib_rows" | grep -q '^Portfolio rollup reports|pillar|next|after the daily report stabilizes|-$'; then
+if grep -q '^Portfolio rollup reports|pillar|next|after the daily report stabilizes|-$' <<<"$lib_rows"; then
     pass "parse_declared_roadmap reads item/kind/horizon/resume_when"
 else
     fail "parse_declared_roadmap row wrong: $lib_rows"
 fi
 
 roadmap_json=$(just roadmap --json 2>&1)
-if printf '%s\n' "$roadmap_json" | grep -q '"item":"Portfolio rollup reports"'; then
+if grep -q '"item":"Portfolio rollup reports"' <<<"$roadmap_json"; then
     pass "roadmap --json surfaces a declared pillar"
 else
     fail "roadmap --json missing the declared pillar: $roadmap_json"
 fi
 # The STAGE-001 reference must NOT appear as its own declared item...
-if printf '%s\n' "$roadmap_json" | grep -q '"item":"STAGE-001"'; then
+if grep -q '"item":"STAGE-001"' <<<"$roadmap_json"; then
     fail "roadmap --json double-listed a declared stage reference"
 else
     pass "roadmap --json reconciles a declared stage reference (no double-listing)"
 fi
 # ...its horizon rides along on the derived stage row instead.
-if printf '%s\n' "$roadmap_json" | grep -q '"project.stage":"STAGE-001".*"horizon":"now"'; then
+if grep -q '"project.stage":"STAGE-001".*"horizon":"now"' <<<"$roadmap_json"; then
     pass "a declared horizon attaches to the derived stage row"
 else
     fail "declared horizon did not reconcile onto STAGE-001: $roadmap_json"
 fi
 # Human output carries the pillar and the annotation.
 roadmap_out=$(just roadmap 2>&1)
-if printf '%s\n' "$roadmap_out" | grep -q "Portfolio rollup reports"; then
+if grep -q "Portfolio rollup reports" <<<"$roadmap_out"; then
     pass "roadmap renders the declared pillar"
 else
     fail "roadmap human output missing the declared pillar"
@@ -797,7 +797,7 @@ fi
 sed -i.bak 's/^    horizon: now$/    horizon: someday/' "$ACTIVE_BRIEF"
 rm -f "${ACTIVE_BRIEF}.bak"
 val_out=$(just validate 2>&1) || fail "validate failed on an unrecognized roadmap horizon (must be advisory)"
-if printf '%s\n' "$val_out" | grep -q "unrecognized roadmap kind/horizon"; then
+if grep -q "unrecognized roadmap kind/horizon" <<<"$val_out"; then
     pass "validate warns (advisory) on an unrecognized roadmap horizon"
 else
     fail "validate did not surface the roadmap advisory: $val_out"
@@ -834,23 +834,23 @@ fi
 # specs-by-stage: flat ledger across scopes
 # ============================================================
 sbs_all=$(just specs-by-stage 2>&1)
-if printf '%s\n' "$sbs_all" | grep -qE "Specs by stage — all projects"; then
+if grep -qE "Specs by stage — all projects" <<<"$sbs_all"; then
     pass "specs-by-stage defaults to all projects"
 else
     fail "specs-by-stage default header wrong: $sbs_all"
 fi
-if printf '%s\n' "$sbs_all" | grep -qE "^Totals: [0-9]+ shipped"; then
+if grep -qE "^Totals: [0-9]+ shipped" <<<"$sbs_all"; then
     pass "specs-by-stage prints a totals line"
 else
     fail "specs-by-stage totals line missing: $sbs_all"
 fi
-if printf '%s\n' "$sbs_all" | grep -qE "STAGE-001-foundational-infra"; then
+if grep -qE "STAGE-001-foundational-infra" <<<"$sbs_all"; then
     pass "specs-by-stage groups specs under their stage"
 else
     fail "specs-by-stage did not render STAGE-001: $sbs_all"
 fi
 sbs_active=$(just specs-by-stage --active 2>&1)
-if printf '%s\n' "$sbs_active" | grep -qE "active project \(PROJ-001"; then
+if grep -qE "active project \(PROJ-001" <<<"$sbs_active"; then
     pass "specs-by-stage --active scopes to the active project"
 else
     fail "specs-by-stage --active header wrong: $sbs_active"
@@ -884,24 +884,24 @@ got_none=$(bash -c "source scripts/_lib.sh; get_spec_outcome '$RN_B'")
 assert_eq "$got_none" "" "get_spec_outcome treats 'none' as no outcome"
 
 rn_out=$(just release-notes 2>&1)
-if printf '%s\n' "$rn_out" | grep -q "export a report to CSV"; then
+if grep -q "export a report to CSV" <<<"$rn_out"; then
     pass "release-notes assembles a shipped spec's outcome"
 else
     fail "release-notes missing the outcome: $rn_out"
 fi
-if printf '%s\n' "$rn_out" | grep -q "Internal refactor"; then
+if grep -q "Internal refactor" <<<"$rn_out"; then
     fail "release-notes wrongly included a 'none' spec"
 else
     pass "release-notes excludes specs with no user-visible outcome"
 fi
-if printf '%s\n' "$rn_out" | grep -qE "had no user-visible outcome"; then
+if grep -qE "had no user-visible outcome" <<<"$rn_out"; then
     pass "release-notes counts the silent specs (silence is visible, not lost)"
 else
     fail "release-notes did not report the no-outcome count: $rn_out"
 fi
 # --prompt wraps the same notes in a synthesis ask.
 rn_prompt=$(just release-notes --prompt 2>&1)
-if printf '%s\n' "$rn_prompt" | grep -q "copy everything below this line"; then
+if grep -q "copy everything below this line" <<<"$rn_prompt"; then
     pass "release-notes --prompt emits the synthesis ask"
 else
     fail "release-notes --prompt missing the synthesis header"
@@ -929,7 +929,7 @@ assert_eq "$got_dep" "$DEP_A_ID" "get_spec_depends_on reads an inline dependency
 
 # Ready set: B is BLOCKED while A is unshipped.
 ready_out=$(just ready 2>&1)
-if printf '%s\n' "$ready_out" | grep -qE "waits on ${DEP_A_ID}"; then
+if grep -qE "waits on ${DEP_A_ID}" <<<"$ready_out"; then
     pass "ready: a spec with an unshipped dependency is blocked"
 else
     fail "ready: dependency did not block: $ready_out"
@@ -940,7 +940,7 @@ just claim "$DEP_A_ID" alice >/dev/null 2>&1
 got_claim=$(bash -c "source scripts/_lib.sh; get_spec_claimed_by '$DEP_A'")
 assert_eq "$got_claim" "alice" "claim writes claimed_by"
 ready_claimed=$(just ready 2>&1)
-if printf '%s\n' "$ready_claimed" | grep -qE "1 claimed"; then
+if grep -qE "1 claimed" <<<"$ready_claimed"; then
     pass "ready: a claimed spec is counted out of the ready set"
 else
     fail "ready: claimed spec not excluded: $ready_claimed"
@@ -954,7 +954,7 @@ assert_eq "$got_unclaim" "" "unclaim clears claimed_by"
 # Shipping the dependency unblocks the dependent.
 sed_inplace_portable "s/^  cycle: .*/  cycle: ship/" "$DEP_A"
 ready_after=$(just ready 2>&1)
-if printf '%s\n' "$ready_after" | grep -qE "0 blocked"; then
+if grep -qE "0 blocked" <<<"$ready_after"; then
     pass "ready: shipping a dependency unblocks its dependent"
 else
     fail "ready: dependent still blocked after dep shipped: $ready_after"
@@ -1025,7 +1025,7 @@ assert_contains "$FS_STAGE" "\*\*Count:\*\* 1 shipped / 3 active / 1 pending" \
     "frame-stage recomputes the backlog Count"
 # Prose in the section that merely NAMES "(not yet written)" is not a bullet and
 # must never be promoted into a spec (the stage template explains itself there).
-if find projects/PROJ-001-example-mvp/specs -maxdepth 1 -name 'SPEC-*-just-frame-stage*.md' | grep -q .; then
+if _o=$(find projects/PROJ-001-example-mvp/specs -maxdepth 1 -name 'SPEC-*-just-frame-stage*.md') && grep -q . <<<"$_o"; then
     fail "frame-stage promoted a prose line from the Spec Backlog section"
 else
     pass "frame-stage promotes only checkbox bullets, not section prose"
@@ -1033,7 +1033,7 @@ fi
 # The whole point: a stable ID a sibling can declare a dependency on.
 sed_inplace_portable "s/^depends_on: \[\]/depends_on: [${FS_A_ID}]/" "$FS_B"
 fs_ready=$(just ready 2>&1)
-if printf '%s\n' "$fs_ready" | grep -qE "waits on ${FS_A_ID}"; then
+if grep -qE "waits on ${FS_A_ID}" <<<"$fs_ready"; then
     pass "frame-stage IDs are usable as depends_on targets in the ready set"
 else
     fail "outline ID did not work as a depends_on target: $fs_ready"
@@ -1156,24 +1156,24 @@ rm -f projects/PROJ-001-example-mvp/specs/SPEC-*-estimated-work-timeline.md 2>/d
 
 # --- spec titles (v0.6.22) — the ledger was ID-only; stages showed their slug
 # --- but specs didn't. Title renders last, untruncated, in both surfaces.
-if printf '%s\n' "$sbs_all" | grep -q "· title"; then
+if grep -q "· title" <<<"$sbs_all"; then
     pass "specs-by-stage legend documents the title column"
 else
     fail "specs-by-stage legend missing the title column"
 fi
-if printf '%s\n' "$sbs_all" | grep -q "Test Spec"; then
+if grep -q "Test Spec" <<<"$sbs_all"; then
     pass "specs-by-stage renders each spec's human title"
 else
     fail "specs-by-stage did not render spec titles: $sbs_all"
 fi
 # --json carries it too — consumers (standup) read the title from here.
 sbs_json=$(just specs-by-stage --json 2>/dev/null)
-if printf '%s\n' "$sbs_json" | grep -q '"title"'; then
+if grep -q '"title"' <<<"$sbs_json"; then
     pass "specs-by-stage --json includes a title field"
 else
     fail "specs-by-stage --json missing the title field"
 fi
-if printf '%s\n' "$sbs_json" | grep -q 'Test Spec'; then
+if grep -q 'Test Spec' <<<"$sbs_json"; then
     pass "specs-by-stage --json title carries the real value"
 else
     fail "specs-by-stage --json title value missing"
@@ -1192,7 +1192,7 @@ rm -rf "$fb_dir"
 # Clean state: the example DEC-001 is well-formed and has an
 # affected_scope, so a plain audit should pass and report "clean".
 audit_out=$(just decisions-audit 2>&1)
-if printf '%s\n' "$audit_out" | grep -qE "clean: structure valid"; then
+if grep -qE "clean: structure valid" <<<"$audit_out"; then
     pass "decisions-audit reports clean on the example decision"
 else
     fail "decisions-audit did not report clean: $audit_out"
@@ -1223,7 +1223,7 @@ git -c user.email=t@t -c user.name=t commit -qm "scratch baseline" >/dev/null 2>
 mkdir -p src/lib
 echo "// touched" >> src/lib/log.ts
 changed_out=$(just decisions-audit --changed 2>&1)
-if printf '%s\n' "$changed_out" | grep -qE "DEC-001"; then
+if grep -qE "DEC-001" <<<"$changed_out"; then
     pass "decisions-audit --changed flags DEC-001 for an edit to src/lib/log.ts"
 else
     fail "decisions-audit --changed missed DEC-001: $changed_out"
@@ -1273,7 +1273,7 @@ affected_scope:
 No H1 heading on purpose.
 NOH1
 rc=0; changed_out=$(just decisions-audit --changed "$DA_BASE" 2>&1) || rc=$?
-if [ "$rc" = 0 ] && printf '%s\n' "$changed_out" | grep -q "DEC-703"; then
+if [ "$rc" = 0 ] && grep -q "DEC-703" <<<"$changed_out"; then
     pass "decisions-audit --changed survives a DEC with no H1 heading"
 else
     fail "decisions-audit --changed died on a DEC with no H1 (rc=${rc}): $changed_out"
@@ -1371,12 +1371,12 @@ grep -q '^  note: "cut off' "$PARSE_SPEC" || fail "parse fixture was not written
 parsers="bash"; command -v ruby >/dev/null 2>&1 && parsers="ruby bash"
 for P in $parsers; do
     rc=0; vout=$(FM_PARSER=$P just validate 2>&1) || rc=$?
-    if [ "$rc" != 0 ] && printf '%s\n' "$vout" | grep -q "${PARSE_NAME} .*front matter did not parse"; then
+    if [ "$rc" != 0 ] && grep -q "${PARSE_NAME} .*front matter did not parse" <<<"$vout"; then
         pass "validate (${P}) fails and names a spec whose front matter does not parse"
     else
         fail "validate (${P}) passed or did not name unparseable ${PARSE_NAME} (rc=${rc}): $vout"
     fi
-    if printf '%s\n' "$vout" | grep -q "${PARSE_NAME} .*invalid/missing"; then
+    if grep -q "${PARSE_NAME} .*invalid/missing" <<<"$vout"; then
         fail "validate (${P}) blamed missing keys — the keys are all present; only the parse should fail"
     else
         pass "validate (${P}) attributes the failure to the parse, not the key check"
@@ -1406,14 +1406,14 @@ fi
 mkdir -p "${SCRATCH}/fakebin"
 printf '#!/bin/sh\nexit 3\n' > "${SCRATCH}/fakebin/ruby"; chmod +x "${SCRATCH}/fakebin/ruby"
 rc=0; vout=$(PATH="${SCRATCH}/fakebin:$PATH" FM_PARSER=ruby just validate 2>&1) || rc=$?
-if [ "$rc" != 0 ] && printf '%s\n' "$vout" | grep -q "did not finish\|failed for some other reason"; then
+if [ "$rc" != 0 ] && grep -q "did not finish\|failed for some other reason" <<<"$vout"; then
     pass "validate refuses green when the parser crashes"
 else
     fail "validate reported green with a crashing parser (rc=${rc}): $vout"
 fi
 printf '#!/bin/sh\nexit 0\n' > "${SCRATCH}/fakebin/ruby"
 rc=0; vout=$(PATH="${SCRATCH}/fakebin:$PATH" FM_PARSER=ruby just validate 2>&1) || rc=$?
-if [ "$rc" != 0 ] && printf '%s\n' "$vout" | grep -q "did not finish"; then
+if [ "$rc" != 0 ] && grep -q "did not finish" <<<"$vout"; then
     pass "validate refuses green when the parser exits 0 having checked nothing"
 else
     fail "validate reported green from a parser that checked nothing (rc=${rc}): $vout"
@@ -1440,12 +1440,12 @@ deciders: [a-human, claude]
 
 # DEC-700: A draft that is not binding yet
 PROPOSED
-if just dash decisions 2>/dev/null | grep -qE "DEC-700 .*proposed"; then
+if _o=$(just dash decisions 2>/dev/null) && grep -qE "DEC-700 .*proposed" <<<"$_o"; then
     pass "dash decisions renders a declared status: proposed (not 'active')"
 else
     fail "dash decisions did not honor status: proposed"
 fi
-if just dash decisions --json 2>/dev/null | grep -q '"deciders":\["a-human","claude"\]'; then
+if _o=$(just dash decisions --json 2>/dev/null) && grep -q '"deciders":\["a-human","claude"\]' <<<"$_o"; then
     pass "dash decisions --json emits deciders"
 else
     fail "dash decisions --json missing deciders"
@@ -1476,7 +1476,7 @@ superseded_by: null
 
 # DEC-702: A decision from before the status field existed
 UNDECLARED
-if just dash decisions 2>/dev/null | grep -qE "DEC-702 .*active"; then
+if _o=$(just dash decisions 2>/dev/null) && grep -qE "DEC-702 .*active" <<<"$_o"; then
     pass "an undeclared status still derives 'active' (additive, no migration)"
 else
     fail "undeclared status no longer derives 'active'"
@@ -1540,12 +1540,12 @@ assert_cmd_fails "cost-audit fails when a shipped spec lacks build/verify cost" 
 
 # status surfaces the same gap.
 status_cost_out=$(just status 2>&1)
-if printf '%s\n' "$status_cost_out" | grep -qE "Specs missing cost data"; then
+if grep -qE "Specs missing cost data" <<<"$status_cost_out"; then
     pass "status shows the 'Specs missing cost data' section"
 else
     fail "status missing the cost-data section: $status_cost_out"
 fi
-if printf '%s\n' "$status_cost_out" | grep -qE "SPEC-002.*missing"; then
+if grep -qE "SPEC-002.*missing" <<<"$status_cost_out"; then
     pass "status lists SPEC-002 as missing build/verify cost"
 else
     fail "status did not flag SPEC-002: $status_cost_out"
@@ -1587,7 +1587,7 @@ fi
 # but does NOT fail the gate (sub-agent metering can be silently truncated).
 sed_inplace_portable 's/tokens_total: 120000/tokens_total: 500/' "$ARCHIVED"
 if ca_out=$(just cost-audit 2>&1); then ca_rc=0; else ca_rc=$?; fi
-if [ "$ca_rc" = 0 ] && printf '%s\n' "$ca_out" | grep -q "implausibly-low"; then
+if [ "$ca_rc" = 0 ] && grep -q "implausibly-low" <<<"$ca_out"; then
     pass "cost-audit flags implausibly-low metered cost (advisory, non-blocking; harvest #5)"
 else
     fail "cost-audit did not warn on implausibly-low cost (rc=${ca_rc}): ${ca_out}"
@@ -1596,12 +1596,12 @@ sed_inplace_portable 's/tokens_total: 500/tokens_total: 120000/' "$ARCHIVED"
 
 # specs-by-stage now shows the cost column header and a recorded-cost total.
 sbs_cost=$(just specs-by-stage 2>&1)
-if printf '%s\n' "$sbs_cost" | grep -qE "cost \(usd · tokens\)"; then
+if grep -qE "cost \(usd · tokens\)" <<<"$sbs_cost"; then
     pass "specs-by-stage header advertises the cost column"
 else
     fail "specs-by-stage missing cost column header: $sbs_cost"
 fi
-if printf '%s\n' "$sbs_cost" | grep -qE "Recorded cost:"; then
+if grep -qE "Recorded cost:" <<<"$sbs_cost"; then
     pass "specs-by-stage prints a Recorded cost total"
 else
     fail "specs-by-stage missing Recorded cost line: $sbs_cost"
@@ -1612,25 +1612,25 @@ fi
 # ============================================================
 # Each lens must reproduce the view it aliases.
 dash_now=$(just dash now 2>&1)
-if printf '%s\n' "$dash_now" | grep -qE "Specs missing cost data"; then
+if grep -qE "Specs missing cost data" <<<"$dash_now"; then
     pass "dash now → status view"
 else
     fail "dash now did not render the status view: $dash_now"
 fi
 dash_future=$(just dash future 2>&1)
-if printf '%s\n' "$dash_future" | grep -qE "^Roadmap for "; then
+if grep -qE "^Roadmap for " <<<"$dash_future"; then
     pass "dash future → roadmap view"
 else
     fail "dash future did not render the roadmap view: $dash_future"
 fi
 dash_next=$(just dash next 2>&1)
-if printf '%s\n' "$dash_next" | grep -qE "^Backlog for "; then
+if grep -qE "^Backlog for " <<<"$dash_next"; then
     pass "dash next → backlog view"
 else
     fail "dash next did not render the backlog view: $dash_next"
 fi
 dash_ledger=$(just dash ledger 2>&1)
-if printf '%s\n' "$dash_ledger" | grep -qE "Specs by stage —|Recorded cost:"; then
+if grep -qE "Specs by stage —|Recorded cost:" <<<"$dash_ledger"; then
     pass "dash ledger → specs-by-stage view"
 else
     fail "dash ledger did not render the ledger view: $dash_ledger"
@@ -1640,7 +1640,7 @@ just dash ledger --active >/dev/null 2>&1 || fail "dash ledger --active exited n
 pass "dash ledger passes flags through to specs-by-stage"
 # Default (no lens) stitches the dashboard.
 dash_def=$(just dash 2>&1)
-if printf '%s\n' "$dash_def" | grep -qE "Dashboard —" && printf '%s\n' "$dash_def" | grep -qE "Recorded cost"; then
+if grep -qE "Dashboard —" <<<"$dash_def" && grep -qE "Recorded cost" <<<"$dash_def"; then
     pass "dash (no arg) stitches now + future + recorded cost"
 else
     fail "dash default dashboard missing expected sections: $dash_def"
@@ -1735,7 +1735,7 @@ HAVE_PY3=0; command -v python3 >/dev/null 2>&1 && HAVE_PY3=1
 json_ok_gate() {
     local label="$1"; shift
     local out; out=$("$@" 2>/dev/null || true)
-    if printf '%s' "$out" | grep -q '"schema_version":1'; then
+    if grep -q '"schema_version":1' <<<"$out"; then
         pass "${label}: emits the envelope"
     else
         fail "${label}: missing envelope: $out"
@@ -1752,7 +1752,7 @@ json_ok_gate() {
 json_ok() {
     local label="$1"; shift
     local out; out=$("$@" 2>/dev/null)
-    if printf '%s' "$out" | grep -q '"schema_version":1'; then
+    if grep -q '"schema_version":1' <<<"$out"; then
         pass "${label}: emits the envelope"
     else
         fail "${label}: missing envelope: $out"
@@ -1771,7 +1771,7 @@ json_ok "roadmap --json"        just roadmap --json
 json_ok "backlog --json"        just backlog --json
 json_ok "dash --json"           just dash --json
 # A lens carries the underlying command name (delegation).
-if just dash now --json 2>/dev/null | grep -q '"command":"status"'; then
+if _o=$(just dash now --json 2>/dev/null) && grep -q '"command":"status"' <<<"$_o"; then
     pass "dash now --json delegates to status"
 else
     fail "dash now --json did not delegate to status"
@@ -1791,7 +1791,7 @@ fi
 assert_file "VERSION"
 ver=$(tr -d ' \t\n\r' < VERSION)
 # Semver shape.
-if printf '%s' "$ver" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$ver"; then
     pass "VERSION is semver (${ver})"
 else
     fail "VERSION is not semver: '${ver}'"
@@ -1845,6 +1845,17 @@ if [ -z "$head_pipes" ]; then
 else
     fail "scripts pipe into head; use sed -n 1p: ${head_pipes}"
 fi
+# Same failure through `grep -q`: it exits on the first match, the producer
+# gets SIGPIPE, and pipefail reports a found match as a miss. Only shows once
+# the producer outruns the pipe buffer (onyx: 20/20 wrong at 829 KB, 0/20 at
+# 179 B). Match against a here-string or use `find ... -print -quit`.
+grepq_pipes=$(grep -nE '(^|[^|])\|[[:space:]]*grep[[:space:]]+([^|]*[[:space:]])?-[a-zA-Z]*q' \
+    "$TEMPLATE_ROOT"/scripts/*.sh | awk -F: '$3 !~ /^[[:space:]]*#/' || true)
+if [ -z "$grepq_pipes" ]; then
+    pass "no script pipes into grep -q (SIGPIPE under pipefail)"
+else
+    fail "scripts pipe into grep -q; use grep -q ... <<<\"\$var\": ${grepq_pipes}"
+fi
 
 # ============================================================
 # DEC-007 (v0.6.1): app versioning scheme (calver default) + next-version
@@ -1859,8 +1870,8 @@ assert_contains "docs/versioning.md" "template provenance" \
 # so calver degrades to this month's .0 — deterministic.
 nv_out=$(just next-version 2>&1)
 this_ym=$(date +%Y.%m)
-if printf '%s\n' "$nv_out" | grep -q "Scheme: calver" \
-   && printf '%s\n' "$nv_out" | grep -qF "Next:   v${this_ym}.0"; then
+if grep -q "Scheme: calver" <<<"$nv_out" \
+   && grep -qF "Next:   v${this_ym}.0" <<<"$nv_out"; then
     pass "next-version computes the calver default (v${this_ym}.0)"
 else
     fail "next-version calver output wrong: ${nv_out}"
@@ -1873,8 +1884,8 @@ fi
 # The scheme is overridable: flip to monotonic → v1 (no tags), then restore.
 sed_inplace_portable 's/^    scheme: calver/    scheme: monotonic/' .repo-context.yaml
 nv_mono=$(just next-version 2>&1)
-if printf '%s\n' "$nv_mono" | grep -q "Scheme: monotonic" \
-   && printf '%s\n' "$nv_mono" | grep -qF "Next:   v1"; then
+if grep -q "Scheme: monotonic" <<<"$nv_mono" \
+   && grep -qF "Next:   v1" <<<"$nv_mono"; then
     pass "next-version honors an overridden scheme (monotonic → v1)"
 else
     fail "next-version monotonic override wrong: ${nv_mono}"
@@ -1892,8 +1903,8 @@ assert_contains "projects/_templates/release-spec.md" "just next-version" \
 # assert structure, not the value, so the check is environment-agnostic.
 bi=$(just build-info 2>&1)
 if [ -n "$(printf '%s\n' "$bi" | sed -n 1p)" ] \
-   && printf '%s\n' "$bi" | grep -q "built_at:" \
-   && printf '%s\n' "$bi" | grep -q "commit:"; then
+   && grep -q "built_at:" <<<"$bi" \
+   && grep -q "commit:" <<<"$bi"; then
     pass "build-info emits a stamp (ref line + commit + built_at)"
 else
     fail "build-info output unexpected: $bi"
@@ -1932,13 +1943,13 @@ assert_no_file "scripts/log-accomplishment.sh"
 # ============================================================
 # The example project ships DEC-001 (confidence 0.95) and two open questions.
 dd=$(just dash decisions 2>&1)
-if printf '%s\n' "$dd" | grep -qE "^Decisions \([0-9]+\)" && printf '%s\n' "$dd" | grep -q "DEC-001"; then
+if grep -qE "^Decisions \([0-9]+\)" <<<"$dd" && grep -q "DEC-001" <<<"$dd"; then
     pass "dash decisions lists DEC-* with a header"
 else
     fail "dash decisions output unexpected: $dd"
 fi
 dq=$(just dash questions 2>&1)
-if printf '%s\n' "$dq" | grep -qE "Open questions \([0-9]+ open" && printf '%s\n' "$dq" | grep -q "example-caching-strategy"; then
+if grep -qE "Open questions \([0-9]+ open" <<<"$dq" && grep -q "example-caching-strategy" <<<"$dq"; then
     pass "dash questions lists open questions"
 else
     fail "dash questions output unexpected: $dq"
@@ -1951,7 +1962,7 @@ if [ "$HAVE_PY3" = 1 ]; then
         && pass "dash questions --json (guidance.* names)" || fail "dash questions --json wrong/invalid"
 fi
 # The default dashboard surfaces governance flags (human + json).
-if just dash 2>&1 | grep -qE "Flags.*open question"; then
+if _o=$(just dash 2>&1) && grep -qE "Flags.*open question" <<<"$_o"; then
     pass "default dash shows governance flags"
 else
     fail "default dash missing governance flags"
@@ -1969,7 +1980,7 @@ assert_file "guidance/signals.yaml"
 assert_file "docs/signals.md"
 # The lens lists the seeds, with the awaiting-disposition header.
 ds=$(just dash signals 2>&1)
-if printf '%s\n' "$ds" | grep -qE "Signals \([0-9]+ awaiting" && printf '%s\n' "$ds" | grep -q "lightweight-verify-lane"; then
+if grep -qE "Signals \([0-9]+ awaiting" <<<"$ds" && grep -q "lightweight-verify-lane" <<<"$ds"; then
     pass "dash signals lists the ledger with an awaiting-disposition header"
 else
     fail "dash signals output unexpected: $ds"
@@ -1981,11 +1992,48 @@ if [ "$HAVE_PY3" = 1 ]; then
         && pass "dash signals --json (signal.* names + lesson bar preserved)" || fail "dash signals --json wrong/invalid"
 fi
 # The default dashboard surfaces the awaiting-disposition signal count.
-if just dash 2>&1 | grep -qE "signal\(s\) awaiting disposition"; then
+if _o=$(just dash 2>&1) && grep -qE "signal\(s\) awaiting disposition" <<<"$_o"; then
     pass "default dash flags signals awaiting disposition"
 else
     fail "default dash missing signals flag"
 fi
+# --- validate reads the ledger (onyx 2026-11-24): nothing else did until status ---
+cp guidance/signals.yaml "$SCRATCH/signals.yaml.orig"
+if just validate >/dev/null 2>&1; then
+    pass "validate passes the shipped signals ledger"
+else
+    fail "validate rejects the shipped signals ledger: $(just validate 2>&1 | tail -n 5)"
+fi
+# A record with no status drops out of the open count silently: the gate fails.
+cat >> guidance/signals.yaml <<'SIGEOF'
+  - id: no-status-signal
+    type: risk
+    summary: "status forgotten"
+SIGEOF
+sig_out=$(just validate 2>&1) && sig_rc=0 || sig_rc=$?
+assert_eq "$sig_rc" "1" "validate fails a signal with no status"
+assert_eq "$(grep -c 'no-status-signal.*signal.status' <<<"$sig_out")" "1" \
+    "validate names the signal and its missing field"
+cp "$SCRATCH/signals.yaml.orig" guidance/signals.yaml
+# An entry not opened by `- id:` is invisible to the ledger parser: fails too.
+cat >> guidance/signals.yaml <<'SIGEOF'
+  - type: risk
+    status: watch
+    summary: "no id"
+SIGEOF
+assert_cmd_fails "validate fails a signal entry that does not start with id" just validate
+cp "$SCRATCH/signals.yaml.orig" guidance/signals.yaml
+# An unknown status warns but never gates (warn by default).
+cat >> guidance/signals.yaml <<'SIGEOF'
+  - id: odd-status-signal
+    type: risk
+    status: parked
+SIGEOF
+sig_out=$(just validate 2>&1) && sig_rc=0 || sig_rc=$?
+assert_eq "$sig_rc" "0" "an unknown signal status does not fail validate"
+assert_eq "$(grep -c 'odd-status-signal: status=parked' <<<"$sig_out")" "1" \
+    "validate warns on an unknown signal status"
+cp "$SCRATCH/signals.yaml.orig" guidance/signals.yaml
 # --- golden-path: the only signal type that records something that WORKED ----
 # Every other type is a problem, so "this worked, copy it" had nowhere to live.
 assert_contains "guidance/signals.yaml" "golden-path" \
@@ -2010,14 +2058,14 @@ if [ "$HAVE_PY3" = 1 ]; then
         && pass "dash signals --json carries a golden-path signal" || fail "golden-path missing from signals --json"
 fi
 gp=$(just dash signals 2>&1)
-if printf '%s\n' "$gp" | grep -q "example-golden-path"; then
+if grep -q "example-golden-path" <<<"$gp"; then
     pass "dash signals lists a golden-path signal"
 else
     fail "dash signals did not list the golden-path: $gp"
 fi
 # It must be a PROJECT-close signal — a golden path is only knowable once the
 # whole wave is done, and it inherits that ritual rather than inventing one.
-if printf '%s\n' "$gp" | grep -q "project-close"; then
+if grep -q "project-close" <<<"$gp"; then
     pass "golden-path is dispositioned at project close"
 else
     fail "golden-path did not carry a project-close disposition"
@@ -2161,7 +2209,7 @@ assert_cmd_fails "cost-audit fails on a shipped patch with no metered cost" just
 # status surfaces patches (human + --json). Capture first, then grep the string:
 # a live `... | grep -q` closes the pipe on match and SIGPIPEs status under pipefail.
 status_out=$(just status 2>&1)
-if printf '%s\n' "$status_out" | grep -q "Patches in"; then
+if grep -q "Patches in" <<<"$status_out"; then
     pass "status lists patches by cycle"
 else
     fail "status missing the Patches section"
@@ -2183,7 +2231,7 @@ assert_cmd_fails "double archive-patch fails" just archive-patch "$PATCH_ID"
 # --- dash patches lens + reports include patches (v0.5.22) ---
 # The patch is now archived (shipped) under patches/done/; the lens lists it.
 dp=$(just dash patches 2>&1)
-if printf '%s\n' "$dp" | grep -qE "^Patches — " && printf '%s\n' "$dp" | grep -q "$PATCH_ID"; then
+if grep -qE "^Patches — " <<<"$dp" && grep -q "$PATCH_ID" <<<"$dp"; then
     pass "dash patches lists the patch lane by cycle"
 else
     fail "dash patches output unexpected: $dp"
@@ -2337,6 +2385,18 @@ fi
 assert_contains "$ARCHIVED" "landed_at: 2" "archive-spike stamps landed_at"
 assert_cmd_fails "double archive-spike fails" just archive-spike "$SPIKE_ID"
 
+# An archived spike still holds its id: next_id must scan spikes/ (and done/),
+# or every new spike after an archive is minted as SPIKE-001 again.
+just new-spike "After Archive" "1d" >/dev/null 2>&1
+AFTER=$(ls spikes/SPIKE-*-after-archive.md 2>/dev/null | sed -n 1p)
+assert_eq "$(basename "$AFTER" | grep -oE 'SPIKE-[0-9]+')" "SPIKE-002" \
+    "new-spike after an archive mints the next id, not a reused one"
+rm -f "$AFTER"
+# ...and id-audit sees a spike id held twice (open copy next to the archived one).
+printf -- '---\nid: SPIKE-001\n---\n' > spikes/SPIKE-001-dup.md
+assert_cmd_fails "id-audit reports a spike id held by an open and an archived spike" just id-audit
+rm -f spikes/SPIKE-001-dup.md
+
 # An unrecognized outcome is rejected rather than silently archived.
 just new-spike "Bogus Outcome Spike" >/dev/null 2>&1
 BOGUS=$(ls spikes/SPIKE-*-bogus-outcome-spike.md 2>/dev/null | sed -n 1p)
@@ -2350,7 +2410,7 @@ rm -f "$BOGUS"
 just new-spike "Open Spike" "1d" >/dev/null 2>&1
 OPEN_SPIKE=$(ls spikes/SPIKE-*-open-spike.md 2>/dev/null | sed -n 1p)
 status_out=$(just status 2>&1)
-if printf '%s\n' "$status_out" | grep -q "Spikes"; then
+if grep -q "Spikes" <<<"$status_out"; then
     pass "status lists open spikes"
 else
     fail "status missing the Spikes section"
@@ -2361,7 +2421,7 @@ if [ "$HAVE_PY3" = 1 ]; then
 fi
 # --- dash spikes lens (the house rule: add a lens, not a new command) ---
 ds=$(just dash spikes 2>&1)
-if printf '%s\n' "$ds" | grep -qE "^Spikes — bounded exploration" && printf '%s\n' "$ds" | grep -q "SPIKE-"; then
+if grep -qE "^Spikes — bounded exploration" <<<"$ds" && grep -q "SPIKE-" <<<"$ds"; then
     pass "dash spikes lists the spike lane by cycle"
 else
     fail "dash spikes output unexpected: $ds"
@@ -2374,7 +2434,7 @@ fi
 # The lens flags an un-landed spike (at `land` with a null outcome) — the one
 # state the lane exists to make visible.
 just advance-cycle "$(basename "$OPEN_SPIKE" | grep -oE 'SPIKE-[0-9]+')" land >/dev/null 2>&1
-if just dash spikes 2>&1 | grep -q "un-landed"; then
+if _o=$(just dash spikes 2>&1) && grep -q "un-landed" <<<"$_o"; then
     pass "dash spikes flags a landed spike with no outcome"
 else
     fail "dash spikes did not flag the un-landed spike"
@@ -2387,7 +2447,7 @@ rm -rf spikes
 # `spike` is a recognized project.activity (AGENTS.md §8 reserved it; DEC-012
 # makes it official) — so it must NOT draw the unrecognized-activity advisory.
 act_probe=$(just validate 2>&1 || true)
-if printf '%s\n' "$act_probe" | grep -q "unrecognized project.activity"; then
+if grep -q "unrecognized project.activity" <<<"$act_probe"; then
     fail "validate warned on activity before the spike-activity probe ran"
 else
     pass "validate is quiet on activity with no spikes present"
@@ -2398,8 +2458,8 @@ fi
 # ============================================================
 # constraints lens: severity-grouped view of guidance/constraints.yaml.
 dc=$(just dash constraints 2>&1)
-if printf '%s\n' "$dc" | grep -qE "^Constraints \([0-9]+ total" \
-   && printf '%s\n' "$dc" | grep -q "no-secrets-in-code"; then
+if grep -qE "^Constraints \([0-9]+ total" <<<"$dc" \
+   && grep -q "no-secrets-in-code" <<<"$dc"; then
     pass "dash constraints lists rules by severity"
 else
     fail "dash constraints output unexpected: $dc"
@@ -2411,7 +2471,7 @@ if [ "$HAVE_PY3" = 1 ]; then
 fi
 # handoffs lens: claude-only has none → the empty view + a valid empty --json.
 dh=$(just dash handoffs 2>&1)
-if printf '%s\n' "$dh" | grep -qE "^Handoffs \(0 open / 0 total\)"; then
+if grep -qE "^Handoffs \(0 open / 0 total\)" <<<"$dh"; then
     pass "dash handoffs shows the empty view in claude-only"
 else
     fail "dash handoffs output unexpected: $dh"
@@ -2487,7 +2547,7 @@ affected_scope:
 # DEC-102: child
 CHI
 nest_out=$(just decisions-audit 2>&1)
-if printf '%s\n' "$nest_out" | grep -q "nested scope" && ! printf '%s\n' "$nest_out" | grep -qE "[1-9][0-9]* scope warning"; then
+if grep -q "nested scope" <<<"$nest_out" && ! grep -qE "[1-9][0-9]* scope warning" <<<"$nest_out"; then
     pass "decisions-audit treats parent/child nesting as info, not a conflict"
 else
     fail "decisions-audit nesting unexpected: $nest_out"
@@ -2507,7 +2567,7 @@ affected_scope:
 # DEC-103: bare scope
 BARE
 bare_out=$(just decisions-audit 2>&1)
-if printf '%s\n' "$bare_out" | grep -q "has no path separator or wildcard"; then
+if grep -q "has no path separator or wildcard" <<<"$bare_out"; then
     pass "decisions-audit warns on a bare-name affected_scope (false-confidence guard)"
 else
     fail "decisions-audit bare-name unexpected: $bare_out"
@@ -2712,7 +2772,7 @@ fi
 
 # status recognizes releases: [release] tag (human) + task.type in --json.
 rel_status_out=$(just status 2>&1)
-if printf '%s\n' "$rel_status_out" | grep -q "\[release\]"; then
+if grep -q "\[release\]" <<<"$rel_status_out"; then
     pass "status tags release specs with [release]"
 else
     fail "status did not tag the release spec"
@@ -2815,7 +2875,7 @@ rm -rf projects/PROJ-049-paused projects/PROJ-050-old-wave projects/PROJ-051-new
 # dash defects lens — the defect-escape distribution (reads ship Reflection Q4)
 # ============================================================
 dd=$(just dash defects 2>&1)
-if printf '%s\n' "$dd" | grep -q "Defect-escape distribution"; then
+if grep -q "Defect-escape distribution" <<<"$dd"; then
     pass "dash defects renders the distribution"
 else
     fail "dash defects output unexpected: $dd"
@@ -2847,7 +2907,7 @@ fi
 # Capture before grepping: `grep -q` closes the pipe on match, SIGPIPE-ing the
 # producer, which `pipefail` then reports as failure (same trap as dash patches).
 dd2=$(just dash defects 2>&1)
-if printf '%s\n' "$dd2" | grep -q "ESCAPED"; then
+if grep -q "ESCAPED" <<<"$dd2"; then
     pass "dash defects surfaces escaped defects prominently"
 else
     fail "dash defects did not highlight the escaped defect"
@@ -2903,7 +2963,7 @@ just advance-cycle "$VSPEC_ID" verify >/dev/null 2>&1
 # verify → build infers punch-list: a spec that goes BACK is one verify pushed
 # on. Stamping only on the way to ship would drop every rejection silently.
 adv=$(just advance-cycle "$VSPEC_ID" build 2>&1)
-if printf '%s\n' "$adv" | grep -q "punch-list (inferred from → build)"; then
+if grep -q "punch-list (inferred from → build)" <<<"$adv"; then
     pass "advance-cycle infers punch-list when a spec leaves verify backwards"
 else
     fail "advance-cycle did not infer a punch-list verdict: $adv"
@@ -2934,7 +2994,7 @@ if [ "$HAVE_PY3" = 1 ]; then
         && pass "dash defects --json reports the verdict distribution" || fail "dash defects --json missing verify_verdicts"
 fi
 dd3=$(just dash defects 2>&1)
-if printf '%s\n' "$dd3" | grep -q "Verify verdicts"; then
+if grep -q "Verify verdicts" <<<"$dd3"; then
     pass "dash defects renders the verify-verdict axis"
 else
     fail "dash defects did not render verify verdicts: $dd3"
@@ -2942,7 +3002,7 @@ fi
 # Advisory only — an unrecognized verdict must never fail the gate.
 if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/^  verify_verdict: rejected$/  verify_verdict: bogus/' "$DSPEC"; else sed -i 's/^  verify_verdict: rejected$/  verify_verdict: bogus/' "$DSPEC"; fi
 vout=$(just validate 2>&1) || fail "validate failed on an unrecognized verify_verdict (must be advisory)"
-if printf '%s\n' "$vout" | grep -q "unrecognized verify verdict"; then
+if grep -q "unrecognized verify verdict" <<<"$vout"; then
     pass "validate warns (advisory) on an unrecognized verify_verdict"
 else
     fail "validate did not surface the verify_verdict advisory: $vout"
@@ -2955,7 +3015,7 @@ if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/^  verify_verdict: bogus$/  veri
 # The whole point is that it REFUSES. A close that should fail must actually
 # fail, or this is decoration — so the refusal paths are tested first.
 cp_out=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_out" | grep -q "REFUSED"; then
+if grep -q "REFUSED" <<<"$cp_out"; then
     pass "close-project refuses a project that isn't ready"
 else
     fail "close-project did not refuse: $cp_out"
@@ -2963,19 +3023,19 @@ fi
 assert_cmd_fails "close-project exits non-zero when it refuses" \
     just close-project PROJ-001
 # Refusal 1: specs in flight, and it must name them.
-if printf '%s\n' "$cp_out" | grep -qE "spec\(s\) still in flight"; then
+if grep -qE "spec\(s\) still in flight" <<<"$cp_out"; then
     pass "close-project refuses on in-flight specs"
 else
     fail "close-project missed in-flight specs"
 fi
 # Refusal 2: the reflection is the artifact close exists to produce.
-if printf '%s\n' "$cp_out" | grep -q "Project-Level Reflection is empty"; then
+if grep -q "Project-Level Reflection is empty" <<<"$cp_out"; then
     pass "close-project refuses on an empty Project-Level Reflection"
 else
     fail "close-project did not check the reflection"
 fi
 # Refusal 3: signals owned by this close must be dispositioned.
-if printf '%s\n' "$cp_out" | grep -q "awaiting a project-close disposition"; then
+if grep -q "awaiting a project-close disposition" <<<"$cp_out"; then
     pass "close-project refuses on undisposed project-close signals"
 else
     fail "close-project did not force signal disposition"
@@ -3003,7 +3063,7 @@ fi
 CB=projects/PROJ-001-example-mvp/brief.md
 if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/^closed_reason: null.*$/closed_reason: abandoned/' "$CB"; else sed -i 's/^closed_reason: null.*$/closed_reason: abandoned/' "$CB"; fi
 cp_ab=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_ab" | grep -qE "spec\(s\) still in flight"; then
+if grep -qE "spec\(s\) still in flight" <<<"$cp_ab"; then
     fail "closed_reason: abandoned did not lift the in-flight refusal"
 else
     pass "closed_reason: abandoned lifts the in-flight refusal"
@@ -3011,7 +3071,7 @@ fi
 # An unrecognized closed_reason is advisory — open set, never a gate.
 if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/^closed_reason: abandoned$/closed_reason: vaporized/' "$CB"; else sed -i 's/^closed_reason: abandoned$/closed_reason: vaporized/' "$CB"; fi
 cr_out=$(just validate 2>&1) || fail "validate failed on an unrecognized closed_reason (must be advisory)"
-if printf '%s\n' "$cr_out" | grep -q "unrecognized closed_reason"; then
+if grep -q "unrecognized closed_reason" <<<"$cr_out"; then
     pass "validate warns (advisory) on an unrecognized closed_reason"
 else
     fail "validate did not surface the closed_reason advisory: $cr_out"
@@ -3025,7 +3085,7 @@ if [ "$(uname)" = "Darwin" ]; then sed -i '' 's/^closed_reason: vaporized$/close
 # an exploratory or abandoned close.
 # A project with NO thesis must not be asked to score one.
 cp_nothesis=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_nothesis" | grep -q "thesis_held is null"; then
+if grep -q "thesis_held is null" <<<"$cp_nothesis"; then
     fail "close-project demanded a verdict on a project with no thesis"
 else
     pass "close-project does not demand a verdict when there is no thesis"
@@ -3033,7 +3093,7 @@ fi
 # Give it a thesis: now claiming 'shipped' without scoring must refuse.
 awk '/^closed_reason:/ { print; print "value:"; print "  thesis: \"faster activation cuts month-2 churn\""; print "  success_signals: [\"activation < 5min\"]"; next } { print }' "$CB" > "$CB.tmp" && mv "$CB.tmp" "$CB"
 cp_unscored=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_unscored" | grep -q "thesis_held is null"; then
+if grep -q "thesis_held is null" <<<"$cp_unscored"; then
     pass "close-project refuses a claimed-shipped project with an unscored thesis"
 else
     fail "close-project let an unscored thesis through: $cp_unscored"
@@ -3041,7 +3101,7 @@ fi
 # 'abandoned' lifts it — you can't be asked to score a thesis you stopped testing.
 awk '/^closed_reason: null/ { print "closed_reason: abandoned"; next } { print }' "$CB" > "$CB.tmp" && mv "$CB.tmp" "$CB"
 cp_ab2=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_ab2" | grep -q "thesis_held is null"; then
+if grep -q "thesis_held is null" <<<"$cp_ab2"; then
     fail "closed_reason: abandoned did not lift the thesis-scoring refusal"
 else
     pass "closed_reason: abandoned lifts the thesis-scoring refusal"
@@ -3050,7 +3110,7 @@ fi
 awk '/^closed_reason: abandoned/ { print "closed_reason: null"; next }
      /^  success_signals:/ { print; print "value_realized:"; print "  thesis_held: too-early"; print "  evidence: \"only 3 weeks of usage\""; next } { print }' "$CB" > "$CB.tmp" && mv "$CB.tmp" "$CB"
 cp_scored=$(just close-project PROJ-001 2>&1 || true)
-if printf '%s\n' "$cp_scored" | grep -q "thesis_held is null"; then
+if grep -q "thesis_held is null" <<<"$cp_scored"; then
     fail "answering thesis_held did not clear the refusal"
 else
     pass "thesis_held: too-early is a legal answer and clears the refusal"
@@ -3101,7 +3161,7 @@ if [ "$HAVE_PY3" = 1 ]; then
         && pass "roadmap --json sums recorded orchestration tokens" || fail "orchestration tokens not summed"
 fi
 rm_out=$(just roadmap 2>&1)
-if printf '%s\n' "$rm_out" | grep -q "41000 orch tok"; then
+if grep -q "41000 orch tok" <<<"$rm_out"; then
     pass "roadmap surfaces orchestration spend on the stage row"
 else
     fail "roadmap did not surface orchestration spend: $rm_out"
@@ -3442,7 +3502,7 @@ if [ -n "$SC_NODASH" ] && ! grep -q "not yet written" "$SC_NODASH"; then
 else
     fail "frame-stage kept the marker (file: '${SC_NODASH}')"
 fi
-if find projects/PROJ-001-example-mvp/specs -name '*not-yet-written*' | grep -q .; then
+if _o=$(find projects/PROJ-001-example-mvp/specs -name '*not-yet-written*') && grep -q . <<<"$_o"; then
     fail "frame-stage wrote a file name containing 'not-yet-written'"
 else
     pass "no file name carries 'not-yet-written'"
@@ -3930,7 +3990,7 @@ assert_cmd_fails "new-handoff rejects an unknown flag" ./scripts/new-handoff.sh 
 # Nothing handed back yet → must FAIL and name the offender, not silently pass.
 assert_cmd_fails "handback-sync fails while handoffs are un-returned" just handback-sync "$PA_SPEC_ID"
 hs=$(just handback-sync "$PA_SPEC_ID" 2>&1 || true)
-if printf '%s\n' "$hs" | grep -q "has not reported\|not set"; then
+if grep -q "has not reported\|not set" <<<"$hs"; then
     pass "handback-sync explains WHICH handoff is outstanding"
 else
     fail "handback-sync gave no actionable reason: $hs"
@@ -4050,7 +4110,7 @@ if [ "$n" = "1" ]; then
 else
     fail "one verify cycle landed ${n}× in cost.sessions"
 fi
-if printf '%s\n' "$hs" | grep -q "already on cost.sessions"; then
+if grep -q "already on cost.sessions" <<<"$hs"; then
     pass "handback-sync says it found the cycle already recorded"
 else
     fail "handback-sync was silent about the already-recorded cycle: $hs"

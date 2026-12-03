@@ -81,7 +81,9 @@ get_variant() {
         cat "${REPO_ROOT}/.variant"
     else
         # Fallback: detect based on whether any project has a handoffs/ folder.
-        if find "${REPO_ROOT}/projects" -maxdepth 2 -type d -name handoffs 2>/dev/null | grep -q .; then
+        # -print -quit, not `| grep -q .`: grep exiting on the first match
+        # SIGPIPEs find, and under pipefail a hit reads as a miss.
+        if [ -n "$(find "${REPO_ROOT}/projects" -maxdepth 2 -type d -name handoffs -print -quit 2>/dev/null)" ]; then
             echo "claude-plus-agents"
         else
             echo "claude-only"
@@ -210,11 +212,13 @@ Pass the full directory name (e.g. ${pid}-<slug>) to disambiguate."
 #
 # Directories, relative to a checkout's root, that hold id-bearing artifacts.
 # DECs follow decisions_dir(): an instance carrying the template's own DECs in
-# docs/decisions/ would otherwise report each number as used twice.
+# docs/decisions/ would otherwise report each number as used twice. Spikes live
+# at the repo root (DEC-012), not under projects/; leaving `spikes` out made
+# next_id return SPIKE-001 forever and hid the duplicates from id-audit.
 _id_artifact_dirs() {
     local d
     d=$(decisions_dir)
-    printf 'projects %s\n' "${d#"$REPO_ROOT"/}"
+    printf 'projects spikes %s\n' "${d#"$REPO_ROOT"/}"
 }
 
 # This checkout's root as git spells it, so it compares equal to the paths
@@ -2159,6 +2163,47 @@ emit_signals_tsv() {
 # Count signals awaiting disposition (non-terminal: status open or watch).
 count_open_signals() {
     emit_signals_tsv | awk -F'\t' '$3=="open" || $3=="watch"' | wc -l | tr -d ' '
+}
+
+# Documented signal vocabularies (guidance/signals.yaml header, docs/signals.md).
+VALID_SIGNAL_TYPE=" lesson process-debt product risk golden-path "
+VALID_SIGNAL_STATUS=" open watch accepted rejected codified done dropped "
+
+# Structural problems in the signals ledger, as "<label>\t<problem tokens>"
+# lines; no output means every entry is readable. Checked on the file itself,
+# not on emit_signals_tsv's output: an entry that does not start with `- id:`
+# is invisible to that parser (its keys overwrite the previous record), and a
+# record missing status silently drops out of the open count `just status`
+# and `close-project` rely on. Used by validate.
+signals_ledger_problems() {
+    local f="${1:-${REPO_ROOT}/guidance/signals.yaml}"
+    [ -f "$f" ] || return 0
+    awk '
+        function val(s){ sub(/^[^:]*:[[:space:]]*/,"",s); sub(/[[:space:]]+#.*$/,"",s); gsub(/^"|"$|^\047|\047$/,"",s); return s }
+        function check(){
+            if (!have) return
+            p = ""
+            if (id == "") p = p " signal.id"
+            if (ty == "") p = p " signal.type"
+            if (st == "") p = p " signal.status"
+            if (p != "") printf "%s\t%s\n", label, substr(p, 2)
+        }
+        /^signals:/ { ins=1; next }
+        !ins { next }
+        /^[a-zA-Z_]/ { ins=0; next }
+        function indent(s){ match(s, /^[[:space:]]*/); return RLENGTH }
+        /^[[:space:]]*-[[:space:]]*id:/ {
+            check(); n++; id=val($0); ty=""; st=""; have=1; ind=indent($0)
+            label = (id == "" ? "signals.yaml entry " n : "signals.yaml " id); next }
+        # Another key opening a list item at the entries indent: an entry
+        # without id. (Deeper lists, e.g. inside evidence, are not entries.)
+        /^[[:space:]]*-[[:space:]]*[a-zA-Z_]+:/ && (ind == "" || indent($0) == ind) {
+            check(); n++; have=0
+            printf "signals.yaml entry %d (line %d)\tsignal.does-not-start-with-id\n", n, NR; next }
+        /^[[:space:]]+type:/   { ty=val($0); next }
+        /^[[:space:]]+status:/ { st=val($0); next }
+        END { check() }
+    ' "$f"
 }
 
 # Emit constraints as TSV: id<TAB>severity<TAB>paths<TAB>added_by<TAB>rule.
