@@ -2,6 +2,34 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-24 — shipped files cite template DECs as "template DEC-NNN" (v0.6.57)
+
+From the monorail-onyx build session. Files that ship into instances cited the
+template's own decisions by bare number. An instance numbers its own DECs from
+DEC-001 in `decisions/`, so `release-spec.md`'s "DEC-008" for build provenance
+read as the instance's DEC-008, which is about something else.
+
+- **Every template-DEC citation in a template-managed file now reads
+  `template DEC-NNN`.** That covers the set `template-update` owns: the shared
+  scripts (comments, `--help` text and printed messages), the `justfile`, both
+  variants' `projects/_templates/*.md` and the reference docs (`porting.md`,
+  `schema-reference.md`, `versioning.md`). 157 lines across 45 files, both
+  variants. `decisions/_template.md` and the CI workflows had none.
+- **Path pointers name the file in full.** `docs/decisions/DEC-012` and the
+  like became `template DEC-012 (docs/decisions/DEC-012-spike-lane.md)`. The
+  directory is kept in instances by `scaffold-clean`, so the path resolves.
+- **Instance ids stay bare.** The example `decisions: [DEC-001, DEC-004]` in
+  `_lib.sh`, the `re-read DEC-007` example in `decisions-audit.sh`, the seeded
+  example DEC-001 in `scaffold-clean.sh`, and irradiance's DEC-028 and
+  crustyimg's DEC-092 in `_lib.sh` and `id-audit.sh` are not template DECs.
+- **`test.sh` fails on a bare citation.** It lints the managed set, with
+  `REF_DOCS` read from `template-update.sh` so the two can't drift, and checks
+  on a fixture that the lint flags bare citations and nothing else.
+- **Not changed:** `init.sh` (runs before init; its "deprecated (DEC-015)"
+  notice is asserted by the suite) and the instance-owned `AGENTS.md`,
+  `GETTING_STARTED.md` and `FIRST_SESSION_PROMPTS.md`, which also cite template
+  DECs by bare number.
+
 ## 2026-12-01 — ci.yml guards cover both variants and pin the cancel scope (v0.6.56)
 
 Follow-up to v0.6.55, from verifying it on main.

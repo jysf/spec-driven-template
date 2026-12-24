@@ -134,7 +134,7 @@ render_index() {
     fi
 }
 
-# --- JSON output (DEC-001 §2) ------------------------------------------------
+# --- JSON output (template DEC-001 §2) ------------------------------------------------
 # The same rows the markdown carries, plus `affected_scope`. The scope list is
 # deliberately absent from the human table (unreadable at 86 rows) but belongs
 # here: width costs nothing in a machine surface, and it is the edge a future
