@@ -1845,6 +1845,57 @@ if [ -z "$head_pipes" ]; then
 else
     fail "scripts pipe into head; use sed -n 1p: ${head_pipes}"
 fi
+# Template-managed files ship into instances, which number their own DECs from
+# DEC-001 in decisions/. A bare "DEC-008" there reads as the instance's DEC-008,
+# so every citation of a template DEC (001-015) must say "template DEC-NNN" (a
+# docs/decisions/DEC-NNN-*.md path may follow it). The file set is the one
+# template-update.sh owns, REF_DOCS read from that script so the two can't drift.
+# Instance-id examples are allowed by their exact text.
+bare_template_decs() {   # FILE... -> "file:line: text" for each bare citation
+    awk '
+        /`decisions: \[DEC-001, DEC-004\]`|inline: \[DEC-001, DEC-004\]|re-read DEC-007 before changing|and DEC-001, made `just status`/ { next }
+        {
+            s = $0
+            gsub(/template DEC-0[0-9][0-9]/, "", s)
+            gsub(/decisions\/DEC-0[0-9][0-9]/, "", s)
+            if (s ~ /DEC-0(0[1-9]|1[0-5])([^0-9-]|$)/) print FILENAME ":" FNR ": " $0
+        }' "$@"
+}
+tu_ref_docs=$(sed -n 's/^REF_DOCS="\(.*\)"$/\1/p' "$TEMPLATE_ROOT/scripts/template-update.sh")
+[ -n "$tu_ref_docs" ] || fail "could not read REF_DOCS from template-update.sh"
+managed_list="$SCRATCH/managed-files.txt"
+{
+    for f in "$TEMPLATE_ROOT"/scripts/*.sh; do
+        case "$(basename "$f")" in test.sh|instances-diff.sh|template-update.sh|init.sh) ;; *) echo "$f" ;; esac
+    done
+    echo "$TEMPLATE_ROOT/justfile"
+    for v in claude-only claude-plus-agents; do
+        find "$TEMPLATE_ROOT/variants/$v/projects/_templates" "$TEMPLATE_ROOT/variants/$v/.github/workflows" -type f
+        echo "$TEMPLATE_ROOT/variants/$v/decisions/_template.md"
+        for d in $tu_ref_docs; do
+            [ -f "$TEMPLATE_ROOT/variants/$v/docs/$d" ] && echo "$TEMPLATE_ROOT/variants/$v/docs/$d"
+        done
+    done
+} > "$managed_list"
+managed_files=()
+while IFS= read -r f; do managed_files+=("$f"); done < "$managed_list"
+[ "${#managed_files[@]}" -gt 60 ] && pass "managed-file set for DEC-citation lint has ${#managed_files[@]} files" \
+    || fail "managed-file set for DEC-citation lint is suspiciously small: ${#managed_files[@]}"
+bare_decs=$(bare_template_decs "${managed_files[@]}")
+if [ -z "$bare_decs" ]; then
+    pass "template-managed files cite template DECs as 'template DEC-NNN'"
+else
+    fail "bare template-DEC citations in shipped files (write 'template DEC-NNN'): ${bare_decs}"
+fi
+# The lint must actually fire: a bare citation is caught, qualified ones and
+# instance ids beyond the template's range are not.
+printf '%s\n' '# provenance (DEC-008)' '# (template DEC-008)' 'see docs/decisions/DEC-012-spike-lane.md' \
+    "irradiance's DEC-028" 'DEC-015.' > "$SCRATCH/dec-lint-fixture.txt"
+dec_fx=$(bare_template_decs "$SCRATCH/dec-lint-fixture.txt")
+assert_eq "$(printf '%s\n' "$dec_fx" | awk 'END{print NR}')" "2" \
+    "DEC-citation lint flags exactly the two bare template citations in its fixture"
+case "$dec_fx" in *":1: # provenance (DEC-008)"*":5: DEC-015."*) pass "DEC-citation lint names the offending lines" ;;
+    *) fail "DEC-citation lint flagged the wrong lines: $dec_fx" ;; esac
 
 # ============================================================
 # DEC-007 (v0.6.1): app versioning scheme (calver default) + next-version
