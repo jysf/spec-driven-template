@@ -497,6 +497,30 @@ DECs are stable; specs come and go. DECs don't reciprocally list specs.
 
 ## 15. Cycle-Specific Rules
 
+### DEC or spec?
+
+Write a `DEC-*` only for a choice that binds work beyond the spec that makes
+it. The test: would a session in a later project need to know it? If so, it is
+a `DEC-*` in `/decisions/`.
+
+Any other non-trivial choice (wording, placement, test and gate detail, build
+order) is an item in the spec's own `## Design Decisions` section:
+
+```
+- **SPEC-NNN/D1:** <choice> — <why> — <alternatives>
+```
+
+Items are numbered from D1 within the spec, and a number is never reused. Cite
+one as `SPEC-NNN/Dn`.
+
+- **Both kinds are reviewed together.** The weekly review (Prompt 6,
+  `just review`) reads both, and may promote an item to a `DEC-*` or fold a
+  `DEC-*` that binds only its own spec back into that spec.
+- **Build applies the same test.** A choice made during build is a `DEC-*` or a
+  new `Dn` item in the spec, never neither.
+- **A constraint that asks for a decision by name still gets a `DEC-*`**,
+  whatever its reach.
+
 ### During **design**
 
 Set the **expected size** in `task.complexity` on the t-shirt scale
@@ -531,8 +555,10 @@ When done:
 1. Fill in spec's `## Build Completion` (including reflection).
 2. Append a build cost session entry to `cost.sessions`.
 3. `just advance-cycle SPEC-NNN verify`.
-4. Create `DEC-*` files for non-trivial build decisions. When a
-   decision is tied to specific code, fill in its `affected_scope`
+4. Record each non-trivial choice ("DEC or spec?" above): a `DEC-*` for one
+   that binds work beyond this spec, a `SPEC-NNN/Dn` item in the spec's
+   `## Design Decisions` for any other. When a `DEC-*` is tied to
+   specific code, fill in its `affected_scope`
    with the path globs it governs (e.g. `src/lib/log.ts`,
    `src/api/**`). This is required for file-bound decisions — it's
    what lets `just decisions-audit --changed` surface the decision
@@ -545,7 +571,8 @@ When done:
 Start **another new session**. Do not reuse build session.
 
 Check: acceptance criteria met? tests pass? no decision drift? no
-constraint violations? non-trivial choices have DEC-*? build reflection
+constraint violations? every non-trivial choice recorded as a DEC-* or a
+SPEC-NNN/Dn item, per "DEC or spec?"? build reflection
 answered honestly? `cost.sessions` has entries for prior cycles
 (flag if missing, don't block)?
 

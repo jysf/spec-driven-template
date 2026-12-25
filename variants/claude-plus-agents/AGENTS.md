@@ -623,6 +623,30 @@ fresh Claude session or subagent, or another tool) via `HANDOFF-*`. Five rules k
 
 ## 15. Cycle-Specific Agent Rules
 
+### DEC or spec?
+
+Write a `DEC-*` only for a choice that binds work beyond the spec that makes
+it. The test: would a session in a later project need to know it? If so, it is
+a `DEC-*` in `/decisions/`.
+
+Any other non-trivial choice (wording, placement, test and gate detail, build
+order) is an item in the spec's own `## Design Decisions` section:
+
+```
+- **SPEC-NNN/D1:** <choice> — <why> — <alternatives>
+```
+
+Items are numbered from D1 within the spec, and a number is never reused. Cite
+one as `SPEC-NNN/Dn`.
+
+- **Both kinds are reviewed together.** The weekly review (Prompt 6,
+  `just review`) reads both, and may promote an item to a `DEC-*` or fold a
+  `DEC-*` that binds only its own spec back into that spec.
+- **Build applies the same test.** A choice made during build is a `DEC-*` or a
+  new `Dn` item in the spec, never neither.
+- **A constraint that asks for a decision by name still gets a `DEC-*`**,
+  whatever its reach.
+
 ### During **design**
 
 Set the **expected size** in `task.complexity` on the t-shirt scale
@@ -658,8 +682,10 @@ When done:
    **Do not write the spec's `cost.sessions` yourself** — the orchestrator's
    `just handback-sync` transcribes it. One owner per field: when both the
    agent and the script wrote it, cycles landed twice.
-4. Create `DEC-*` files for non-trivial implementer decisions. When a
-   decision is tied to specific code, fill in its `affected_scope`
+4. Record each non-trivial choice ("DEC or spec?" above): a `DEC-*` for one
+   that binds work beyond this spec, a `SPEC-NNN/Dn` item in the spec's
+   `## Design Decisions` for any other. When a `DEC-*` is tied to
+   specific code, fill in its `affected_scope`
    with the path globs it governs (e.g. `src/lib/log.ts`,
    `src/api/**`). This is required for file-bound decisions — it's
    what lets `just decisions-audit --changed` surface the decision
@@ -676,7 +702,8 @@ Check:
 2. Failing tests from spec now pass?
 3. No drift from referenced decisions?
 4. No constraint violations?
-5. Non-trivial implementer choices have accompanying `DEC-*`?
+5. Every non-trivial implementer choice recorded: a `DEC-*` if it binds work
+   beyond this spec, else a `SPEC-NNN/Dn` item ("DEC or spec?")?
 6. Implementer reflection answered (not mailed in)?
 7. `cost.sessions` has entries for prior cycles? Flag if missing
    (don't block).

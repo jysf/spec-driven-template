@@ -54,6 +54,25 @@ assert_eq() {
         fail "$msg (expected: '$expected', got: '$actual')"
     fi
 }
+# Spec-level design decisions (v0.6.58). The templates cite AGENTS.md,
+# "DEC or spec?", so the rule must exist where they point: the first subsection
+# of AGENTS.md section 15, in the scaffold under test.
+assert_dec_or_spec_rule() {   # LABEL
+    local first
+    first=$(awk '/^## 15\. /{in15=1; next} in15 && /^## /{exit} in15 && /^### /{print; exit}' AGENTS.md)
+    assert_eq "$first" "### DEC or spec?" "$1: AGENTS.md section 15 opens with the \"DEC or spec?\" rule"
+    local citers
+    citers=$(grep -rlF '"DEC or spec?"' AGENTS.md FIRST_SESSION_PROMPTS.md projects/_templates 2>/dev/null | awk 'END{print NR}')
+    [ "$citers" -ge 3 ] && pass "$1: ${citers} shipped files cite the rule" \
+        || fail "$1: expected the prompts and templates to cite \"DEC or spec?\", got ${citers}"
+}
+# A scaffolded spec has exactly one Design Decisions section, numbered under
+# its own id.
+assert_spec_design_decisions() {   # SPEC_FILE SPEC_ID
+    assert_eq "$(grep -c '^## Design Decisions$' "$1")" "1" "$2 has one ## Design Decisions section"
+    assert_contains "$1" "^- \*\*$2/D1:\*\* <choice> — <why> — <alternatives>\$" "$2's first design item is numbered $2/D1"
+    if grep -q 'SPEC-XXX' "$1"; then fail "$2 still carries a SPEC-XXX placeholder"; else pass "$2 has no SPEC-XXX placeholder left"; fi
+}
 
 assert_file() {
     if [ -f "$1" ]; then pass "file exists: $1"; else fail "missing file: $1"; fi
@@ -360,6 +379,9 @@ assert_contains "$SPEC_FILE" "id: SPEC-002" "spec ID set"
 assert_contains "$SPEC_FILE" "stage: STAGE-002" "spec parent stage set"
 assert_contains "$SPEC_FILE" "^  created_at: ${today}\$" "spec created_at filled"
 assert_contains "$SPEC_FILE" "^  id: bragfile-test\$" "spec.md repo.id picks up from .repo-context.yaml"
+assert_spec_design_decisions "$SPEC_FILE" SPEC-002
+assert_contains "$SPEC_FILE" '`SPEC-002/Dn` — <choice>' "claude-only spec's Build Completion asks for new Dn items"
+assert_dec_or_spec_rule "claude-only"
 
 # ============================================================
 # 4) advance-cycle preserves the cycle legend comment
@@ -412,6 +434,10 @@ assert_cmd_fails "advance-cycle on archived spec fails" just advance-cycle SPEC-
 #    is now `review`)
 # ============================================================
 review_out=$(just review 2>&1)
+case "$review_out" in *"Also misfiled ones"*"DEC or spec?"*) pass "review asks for misfiled DEC-vs-spec decisions" ;;
+    *) fail "review lost the misfiled-decisions check" ;; esac
+case "$review_out" in *"read Reflection and Design Decisions sections"*) pass "review points at shipped specs' Design Decisions" ;;
+    *) fail "review does not point at Design Decisions" ;; esac
 # The script's output should contain the scratch dir nowhere in path lines.
 # It's OK for the scratch name to appear in shell echoes (it doesn't), but
 # any `- /foo/...` bullet is a path bullet that must be relative.
@@ -1896,6 +1922,16 @@ assert_eq "$(printf '%s\n' "$dec_fx" | awk 'END{print NR}')" "2" \
     "DEC-citation lint flags exactly the two bare template citations in its fixture"
 case "$dec_fx" in *":1: # provenance (DEC-008)"*":5: DEC-015."*) pass "DEC-citation lint names the offending lines" ;;
     *) fail "DEC-citation lint flagged the wrong lines: $dec_fx" ;; esac
+# Every non-trivial choice used to be sent to a DEC-*; the "DEC or spec?" rule
+# sends a spec-level one to the spec instead. None of the old wording may return.
+dec_for_all=$(grep -rnE 'missing (a )?`?DEC-\*|have (accompanying )?`?DEC-\*`?\?|Create `DEC-\*` files for non-trivial|For non-trivial decisions,? .*create' \
+    "$TEMPLATE_ROOT"/variants/*/AGENTS.md "$TEMPLATE_ROOT"/variants/*/FIRST_SESSION_PROMPTS.md \
+    "$TEMPLATE_ROOT"/variants/*/projects/_templates || true)
+if [ -z "$dec_for_all" ]; then
+    pass "no shipped wording sends every non-trivial choice to a DEC-*"
+else
+    fail "wording still sends every non-trivial choice to a DEC-*: ${dec_for_all}"
+fi
 
 # ============================================================
 # DEC-007 (v0.6.1): app versioning scheme (calver default) + next-version
@@ -3905,6 +3941,11 @@ fi
 assert_contains "$HB" "cycle: build"        "build handoff records cycle: build"
 assert_contains "$HB" "to_role: implementer" "build handoff sets to_role: implementer"
 assert_contains "$HB" "handback:"            "handoff carries the handback block"
+assert_spec_design_decisions "$PA_SPEC" "$PA_SPEC_ID"
+assert_contains "$HB" "^- \`$PA_SPEC_ID/D1\` — " "build handoff lists the spec's own D1 among decisions that apply"
+assert_contains "$HB" "^  - \`$PA_SPEC_ID/Dn\` — <choice>" "build handoff asks for new Dn items in its completion"
+assert_contains "$HB" "needs a \`SPEC-[0-9]*/Dn\` item" "verify contract accepts a Dn item for a spec-level choice"
+assert_dec_or_spec_rule "claude-plus-agents"
 if grep -q '__[A-Z_]*__' "$HB"; then
     fail "new-handoff left an unsubstituted placeholder: $(grep -o '__[A-Z_]*__' "$HB" | sort -u | tr '\n' ' ')"
 else

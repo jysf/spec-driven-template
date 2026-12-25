@@ -2,6 +2,40 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-24 — spec-level choices get a home: the spec's `## Design Decisions` (v0.6.58)
+
+Offered from monorail-000, which already runs this locally. The prompts and
+templates asked for a `DEC-*` for every non-trivial choice, so spec-level
+detail piled up in `/decisions/` and buried the decisions that bind later
+work.
+
+- **The rule: AGENTS.md "DEC or spec?"**, the first subsection of §15 in both
+  variants. A `DEC-*` is for a choice that binds work beyond the spec that
+  makes it, tested by asking whether a session in a later project would need it.
+  Any other non-trivial choice is a `SPEC-NNN/Dn` item in the spec, numbered
+  from D1 and never reused. A choice made during build takes the same test,
+  and a constraint that asks for a decision by name still gets a `DEC-*`.
+- **`spec.md` gains `## Design Decisions`** in both variants, with a
+  `SPEC-XXX/D1` line that `new-spec` stamps with the spec's own id.
+- **`handoff.md` (claude-plus-agents):** the decisions that apply can list the
+  spec's own `Dn` items, the verify contract accepts a `Dn` item for a
+  spec-level choice, and the completion asks for new `Dn` items next to new
+  DECs. claude-only folds the handoff into the spec, so its spec carries the
+  same two slots in Implementation Context and Build Completion.
+- **Wording that sent every choice to a DEC now points at the rule.** That is
+  the build and verify steps in both `AGENTS.md`, and the design, build and
+  verify prompts in both `FIRST_SESSION_PROMPTS.md`.
+- **The weekly review reads both kinds.** The incoming text called it "the DEC
+  review", a step the template doesn't have, so that job goes to Prompt 6 and
+  `just review`. Both now read shipped specs' Design Decisions and flag
+  misfiled ones: a `Dn` item that later work depends on (promote it) or a
+  `DEC-*` that binds only its own spec.
+- **`test.sh`** scaffolds a spec in each variant and checks it has one Design
+  Decisions section with its own `SPEC-NNN/D1`, plus the handoff's `Dn`
+  slots. It also checks that the rule opens AGENTS.md §15 where the templates
+  cite it, that `just review` asks for misfiled decisions, and that none of the
+  nine old DEC-for-everything phrasings comes back.
+
 ## 2026-12-24 — shipped files cite template DECs as "template DEC-NNN" (v0.6.57)
 
 From the monorail-onyx build session. Files that ship into instances cited the

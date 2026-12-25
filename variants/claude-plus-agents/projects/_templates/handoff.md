@@ -90,6 +90,8 @@ list tight, but don't omit anything necessary.
 
 - `DEC-NNN` — <one-line summary of why this matters here>
 - `DEC-MMM` — <one-line summary>
+- `SPEC-XXX/D1` — <one-line summary of an item in the spec's own
+  `## Design Decisions` that this cycle must follow, if any>
 
 ### Constraints that apply
 
@@ -123,7 +125,9 @@ You are **not** the agent that implemented this. Review it cold.
 - Acceptance criteria met? Tests actually pass? Build reflection answered
   honestly (*"nothing was unclear"* is suspicious)?
 - Decision drift — run `just decisions-audit --changed`.
-- Constraint violations; non-trivial choices missing a `DEC-*`.
+- Constraint violations; non-trivial choices recorded nowhere. One that binds
+  work beyond this spec needs a `DEC-*`; any other needs a `SPEC-XXX/Dn` item
+  in the spec (AGENTS.md, "DEC or spec?").
 - For any criterion claiming **runtime behavior** (a component registers, a hook
   fires, a binary resolves on PATH, a config takes effect), confirm the
   *behavioral* surface was exercised — not just the shape validated. That is the
@@ -185,7 +189,9 @@ transcribes it via `just handback-sync`, it does not estimate it.
 ### Drift and new artifacts
 
 - **New decisions emitted:**
-  - `DEC-NNN` — <title> (if any)
+  - `DEC-NNN` — <title> (if any; only a choice that binds work beyond this spec)
+- **New items in the spec's `## Design Decisions`:**
+  - `SPEC-XXX/Dn` — <choice> (if any; every other non-trivial choice)
 - **Deviations from spec:**
   - [list]
 - **Follow-up work identified:**
