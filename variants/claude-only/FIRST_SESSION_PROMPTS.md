@@ -443,7 +443,9 @@ When writing:
   * Constraints that apply (IDs + one-line each)
   * Prior related work (shipped specs + PRs)
   * Out of scope for this spec
-- Emit new /decisions/DEC-*.md files for new decisions made here.
+- Record new decisions made here (AGENTS.md, "DEC or spec?"): a
+  /decisions/DEC-*.md for one that binds work beyond this spec, a
+  SPEC-NNN/Dn item in ## Design Decisions for any other (or `none`).
 - Populate `value_link:` at the bottom of front-matter. One
   sentence on what this spec contributes to its stage's
   value_contribution. If the spec is infrastructure with no
@@ -524,8 +526,9 @@ don't know what to do" — ask first if unsure.
 Implement:
 - Make the failing tests pass.
 - Don't violate constraints. If one needs breaking, STOP and ask.
-- For non-trivial decisions, create /decisions/DEC-NNN-<slug>.md
-  with honest confidence.
+- Record each non-trivial choice (AGENTS.md, "DEC or spec?"): a
+  /decisions/DEC-NNN-<slug>.md with honest confidence if it binds work
+  beyond this spec, else a SPEC-NNN/Dn item in its ## Design Decisions.
 - If ambiguous, STOP and ask. Don't guess.
 
 When done:
@@ -582,7 +585,8 @@ Flag:
 - Untested acceptance criteria
 - Decision drift without supersession
 - Constraint violations
-- Non-trivial choices missing DEC-*
+- Non-trivial choices recorded nowhere: a DEC-* if it binds work beyond
+  this spec, else a SPEC-NNN/Dn item (AGENTS.md, "DEC or spec?")
 - Mailed-in build reflection ("nothing was unclear" is suspicious —
   that often means same-session build+design contamination)
 - Decisions referenced at confidence < 0.6 (yellow flag)
@@ -696,11 +700,14 @@ Read:
 - /AGENTS.md
 - /projects/<active-project>/brief.md
 - All stages in the active project
-- Reflection sections (build + ship) of recent shipped specs
+- Reflection sections (build + ship) of recent shipped specs, and
+  their ## Design Decisions
 
 Produce a short report:
 
 1. Stale decisions — DEC-* to supersede. Flag, don't supersede yet.
+   Also misfiled ones (AGENTS.md, "DEC or spec?"): a spec's Dn item that
+   later work depends on (promote it), or a DEC-* that binds only its spec.
 
 2. Low-confidence decisions — DEC < 0.8 strengthened or weakened
    by recent work.
