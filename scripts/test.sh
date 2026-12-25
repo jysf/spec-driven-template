@@ -1849,11 +1849,12 @@ fi
 # DEC-001 in decisions/. A bare "DEC-008" there reads as the instance's DEC-008,
 # so every citation of a template DEC (001-015) must say "template DEC-NNN" (a
 # docs/decisions/DEC-NNN-*.md path may follow it). The file set is the one
-# template-update.sh owns, REF_DOCS read from that script so the two can't drift.
+# template-update.sh owns, REF_DOCS read from that script so the two can't drift,
+# plus the instance-owned guides a new scaffold copies.
 # Instance-id examples are allowed by their exact text.
 bare_template_decs() {   # FILE... -> "file:line: text" for each bare citation
     awk '
-        /`decisions: \[DEC-001, DEC-004\]`|inline: \[DEC-001, DEC-004\]|re-read DEC-007 before changing|and DEC-001, made `just status`/ { next }
+        /`decisions: \[DEC-001, DEC-004\]`|inline: \[DEC-001, DEC-004\]|re-read DEC-007 before changing|and DEC-001, made `just status`|DEC-001 are free for your own/ { next }
         {
             s = $0
             gsub(/template DEC-0[0-9][0-9]/, "", s)
@@ -1872,6 +1873,11 @@ managed_list="$SCRATCH/managed-files.txt"
     for v in claude-only claude-plus-agents; do
         find "$TEMPLATE_ROOT/variants/$v/projects/_templates" "$TEMPLATE_ROOT/variants/$v/.github/workflows" -type f
         echo "$TEMPLATE_ROOT/variants/$v/decisions/_template.md"
+        # Instance-owned after init (template-update never writes them), but every
+        # new scaffold starts from these copies.
+        for d in AGENTS.md GETTING_STARTED.md FIRST_SESSION_PROMPTS.md; do
+            echo "$TEMPLATE_ROOT/variants/$v/$d"
+        done
         for d in $tu_ref_docs; do
             [ -f "$TEMPLATE_ROOT/variants/$v/docs/$d" ] && echo "$TEMPLATE_ROOT/variants/$v/docs/$d"
         done
