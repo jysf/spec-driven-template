@@ -226,7 +226,7 @@ go further — reach for them when they apply:
   clear business goal (an experiment, a personal tool), use a *proxy* (does the
   headline capability work end-to-end; time-to-first-ship) or mark it exploratory
   with a learning goal — an honest "no business metric yet — success is X works"
-  beats a forced number. (Still settling — see `docs/decisions/DEC-009`.)
+  beats a forced number. (Still settling — see template DEC-009 (`docs/decisions/DEC-009-business-value-metrics.md`).)
 - **Fixes vs features:** a bounded fix to shipped behavior is a **patch**
   (`just new-patch`) — collapsed patch→verify→ship, keeps independent verify + a DEC.
 - **Cutting a release:** `just new-release-spec "vX" STAGE-NNN` scaffolds a release
