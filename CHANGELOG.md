@@ -2,12 +2,13 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
-## 2026-12-24 — spec-level choices get a home: the spec's `## Design Decisions` (v0.6.58)
+## 2026-12-27 — spec-level choices get a home: the spec's `## Design Decisions` (v0.6.60)
 
-Offered from monorail-000, which already runs this locally. The prompts and
-templates asked for a `DEC-*` for every non-trivial choice, so spec-level
-detail piled up in `/decisions/` and buried the decisions that bind later
-work.
+Offered from monorail-000, which already runs this locally. Reviewed as
+v0.6.58; v0.6.59 merged first, so it ships as v0.6.60 and v0.6.58 was never
+released. The prompts and templates asked for a `DEC-*` for every non-trivial
+choice, so spec-level detail piled up in `/decisions/` and buried the
+decisions that bind later work.
 
 - **The rule: AGENTS.md "DEC or spec?"**, the first subsection of §15 in both
   variants. A `DEC-*` is for a choice that binds work beyond the spec that
@@ -35,6 +36,29 @@ work.
   slots. It also checks that the rule opens AGENTS.md §15 where the templates
   cite it, that `just review` asks for misfiled decisions, and that none of the
   nine old DEC-for-everything phrasings comes back.
+
+## 2026-12-26 — the files an instance owns cite template DECs as "template DEC-NNN" too (v0.6.59)
+
+Finishes v0.6.57, which qualified the files `template-update` manages. The
+files a new project starts from and then owns still cited the template's
+decisions by bare number, so every new scaffold brought back the collision with
+the project's own `decisions/DEC-NNN`. Reported again from monorail-onyx.
+v0.6.58 is taken by the open Design Decisions PR, so this one skips to v0.6.59.
+
+- **Qualified in both variants:** `AGENTS.md`, `GETTING_STARTED.md`,
+  `FIRST_SESSION_PROMPTS.md`, `.repo-context.yaml`, `guidance/constraints.yaml`
+  and `guidance/recommended-tools.md`. Also the root `docs/PLAYBOOK.md`, which
+  instances keep, and `init.sh`, which prints "deprecated (template DEC-015)".
+  The two `test.sh` rows that match that notice follow it. "(DEC-015 in the
+  template)" became "(template DEC-015)", and `docs/decisions/DEC-009` in
+  `GETTING_STARTED.md` now names its full file.
+- **The form is stated once**, in AGENTS.md §10 (Cross-Reference Rules): a bare
+  `DEC-NNN` is the repo's own decision, `template DEC-NNN` is the template's.
+- **Instance ids stay bare:** "PROJ-001 and DEC-001 are free" in
+  `GETTING_STARTED.md`, the seeded `use-project-logger` constraint's "See
+  DEC-001." and "the example `DEC-001`" in `PLAYBOOK.md`.
+- **`test.sh`'s DEC-citation lint covers all of these files**, and checks that
+  both AGENTS.md copies state the form exactly once.
 
 ## 2026-12-24 — shipped files cite template DECs as "template DEC-NNN" (v0.6.57)
 

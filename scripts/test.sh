@@ -54,7 +54,7 @@ assert_eq() {
         fail "$msg (expected: '$expected', got: '$actual')"
     fi
 }
-# Spec-level design decisions (v0.6.58). The templates cite AGENTS.md,
+# Spec-level design decisions (v0.6.60). The templates cite AGENTS.md,
 # "DEC or spec?", so the rule must exist where they point: the first subsection
 # of AGENTS.md section 15, in the scaffold under test.
 assert_dec_or_spec_rule() {   # LABEL
@@ -153,7 +153,7 @@ case "$init_out" in
 esac
 # DEC-015: claude-only still scaffolds (instances use it) but says it's deprecated.
 case "$init_out" in
-    *"claude-only is deprecated (DEC-015)"*) pass "init: claude-only prints the DEC-015 deprecation notice" ;;
+    *"claude-only is deprecated (template DEC-015)"*) pass "init: claude-only prints the template DEC-015 deprecation notice" ;;
     *) fail "init claude-only did not print the deprecation notice: ${init_out}" ;;
 esac
 assert_file "AGENTS.md"
@@ -1875,11 +1875,12 @@ fi
 # DEC-001 in decisions/. A bare "DEC-008" there reads as the instance's DEC-008,
 # so every citation of a template DEC (001-015) must say "template DEC-NNN" (a
 # docs/decisions/DEC-NNN-*.md path may follow it). The file set is the one
-# template-update.sh owns, REF_DOCS read from that script so the two can't drift.
+# template-update.sh owns, REF_DOCS read from that script so the two can't drift,
+# plus the instance-owned files a new scaffold copies, init.sh and PLAYBOOK.md.
 # Instance-id examples are allowed by their exact text.
 bare_template_decs() {   # FILE... -> "file:line: text" for each bare citation
     awk '
-        /`decisions: \[DEC-001, DEC-004\]`|inline: \[DEC-001, DEC-004\]|re-read DEC-007 before changing|and DEC-001, made `just status`/ { next }
+        /`decisions: \[DEC-001, DEC-004\]`|inline: \[DEC-001, DEC-004\]|re-read DEC-007 before changing|and DEC-001, made `just status`|DEC-001 are free for your own|See DEC-001\."|the example `DEC-001` once/ { next }
         {
             s = $0
             gsub(/template DEC-0[0-9][0-9]/, "", s)
@@ -1895,9 +1896,19 @@ managed_list="$SCRATCH/managed-files.txt"
         case "$(basename "$f")" in test.sh|instances-diff.sh|template-update.sh|init.sh) ;; *) echo "$f" ;; esac
     done
     echo "$TEMPLATE_ROOT/justfile"
+    # init.sh runs before init but prints the deprecation notice; PLAYBOOK.md is
+    # kept in every instance by scaffold-clean.
+    echo "$TEMPLATE_ROOT/scripts/init.sh"
+    echo "$TEMPLATE_ROOT/docs/PLAYBOOK.md"
     for v in claude-only claude-plus-agents; do
         find "$TEMPLATE_ROOT/variants/$v/projects/_templates" "$TEMPLATE_ROOT/variants/$v/.github/workflows" -type f
         echo "$TEMPLATE_ROOT/variants/$v/decisions/_template.md"
+        # Instance-owned after init (template-update never writes them), but every
+        # new scaffold starts from these copies.
+        for d in AGENTS.md GETTING_STARTED.md FIRST_SESSION_PROMPTS.md .repo-context.yaml \
+                 guidance/constraints.yaml guidance/recommended-tools.md; do
+            echo "$TEMPLATE_ROOT/variants/$v/$d"
+        done
         for d in $tu_ref_docs; do
             [ -f "$TEMPLATE_ROOT/variants/$v/docs/$d" ] && echo "$TEMPLATE_ROOT/variants/$v/docs/$d"
         done
@@ -1907,6 +1918,11 @@ managed_files=()
 while IFS= read -r f; do managed_files+=("$f"); done < "$managed_list"
 [ "${#managed_files[@]}" -gt 60 ] && pass "managed-file set for DEC-citation lint has ${#managed_files[@]} files" \
     || fail "managed-file set for DEC-citation lint is suspiciously small: ${#managed_files[@]}"
+# The form is stated once, where AGENTS.md explains how ids cross-reference.
+for v in claude-only claude-plus-agents; do
+    assert_eq "$(grep -c '^\*\*Two sets of DECs, two forms\.\*\* A bare `DEC-NNN` is this repo' "$TEMPLATE_ROOT/variants/$v/AGENTS.md")" "1" \
+        "$v AGENTS.md states the bare vs template DEC form once"
+done
 bare_decs=$(bare_template_decs "${managed_files[@]}")
 if [ -z "$bare_decs" ]; then
     pass "template-managed files cite template DECs as 'template DEC-NNN'"
@@ -3895,7 +3911,7 @@ case "$pa_init_out" in
     *) fail "init did not echo the chosen variant: ${pa_init_out}" ;;
 esac
 case "$pa_init_out" in
-    *"deprecated (DEC-015)"*) fail "init printed the claude-only deprecation notice for claude-plus-agents" ;;
+    *"deprecated (template DEC-015)"*) fail "init printed the claude-only deprecation notice for claude-plus-agents" ;;
     *) pass "init: Enter at the variant prompt picks claude-plus-agents, with no deprecation notice" ;;
 esac
 if [ "$(cat .variant 2>/dev/null)" = "claude-plus-agents" ]; then
