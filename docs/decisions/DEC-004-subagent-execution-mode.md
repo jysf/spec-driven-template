@@ -39,6 +39,12 @@ tags: [architecture, process, methodology, sub-agents, delegation, orchestration
 > On the helper open question (#2): a `_lib.sh` reconcile helper was judged
 > low-value — the rule ships the exact `git log`/`git ls-remote` commands, which
 > is the mechanical part; a wrapper adds little.
+>
+> **Proposed amendment 2026-12-28: [DEC-016](DEC-016-harness-native-delegation.md).**
+> It would retire Phase 3 (the harness's `isolation: "worktree"` already does
+> it), make rule 2 "isolated or sequential", add rule 6 (wait with
+> `Monitor`, not `sleep`), and reopen the reconcile-helper question with
+> transcript evidence. Until DEC-016 is accepted, the text below stands.
 
 ## Context
 

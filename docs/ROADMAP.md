@@ -589,6 +589,19 @@ These are shaped by real usage — start them *on* a live project, not in the ab
 
 ## Candidate conventions — unearned, watching
 
+- **Cycle prompts as skills (raised 2026-12-28, from DEC-016).** Ship
+  `/design SPEC-NNN`, `/build`, `/verify` and `/ship` as Claude Code skills
+  that load on demand, in place of pasting from `FIRST_SESSION_PROMPTS.md`.
+  Unearned: the whole 9-instance corpus has 8 `Skill` calls, and the one
+  repo-local skill (bragfile's `brag-capture`) is a checklist, not a cycle.
+  There is no evidence that pasting fails. Watch for a cycle prompt drifting
+  between an instance's copy and the template's, which a skill would fix.
+- **Toolchain-brief length (raised 2026-12-28, N=1).** irradiance's brief is
+  286 lines against the template's 55, and only 18% of diamond-exif's dispatch
+  prompts cite its brief at all. A brief long enough to skip is not doing
+  DEC-004 rule 5's job. Codify a cap (warn-only in `validate`) if a second
+  instance passes ~100 lines.
+
 - **Productization axiom (from the "turn it into an app" discussion, 2026-07-12).**
   When productizing *any* layer, ask *which layer*: **the discipline is the value, not
   the artifact.** Tooling that exposes the **contract** (read / governance / orchestration,
@@ -1264,6 +1277,63 @@ extension of DEC-001.
 > `type: bug` specs that this item already asks for. The post is N=1 outside
 > evidence. It changes how to build the reader, not whether the item has met
 > the bar. The instances already show that.
+
+## Now-tier, added 2026-12-28 — delegated agents get no tool configuration
+
+**Decided as proposed in [DEC-016](decisions/DEC-016-harness-native-delegation.md);
+the evidence table and method are there.** Provenance: main and `subagents/`
+transcripts from all 9 instances, mined 2026-12-28. The template ships no
+`.claude/` directory, so every DEC-004 rule reaches a delegated agent only if
+the orchestrator retypes it into the prompt. The counts show where that fails.
+
+**Phase 1, buildable now (prose plus one ignore line, both variants):**
+
+1. **Scratch goes in a git-ignored `.scratch/` in the worktree.** Add it to
+   `AGENTS.md` "During build", `_templates/handoff.md` and `.gitignore`.
+   Evidence: 451 worktree-isolation refusals in diamond-exif, from 140
+   prompts that pointed at `/private/tmp`, plus 9 in crustyimg. That is N=2
+   instances with the same outcome, and one of them has volume.
+2. **Rule 6: wait with `run_in_background` + `Monitor`, never `sleep`.** More
+   than 30 blocked polls across 3 instances (N=3).
+3. **DEC-004 amendments:** Phase 3 retired in favour of `isolation:
+   "worktree"`; rule 2 becomes "isolated or sequential".
+4. **Handback wording for Claude sub-agents:** the orchestrator copies
+   `tokens_total` from the `Agent` result, `basis: agent-result`. This
+   corrects the doc to match 244 of 245 diamond-exif handbacks.
+
+**Assert in `test.sh`:** `.scratch/` is ignored in a scaffolded repo
+(`git check-ignore`); both variants carry the rule-6 line (parity, which is a
+presence check on instructions, said plainly).
+
+**Phase 2 (field names checked against the Claude Code docs 2026-12-28; see
+DEC-016 open questions 1–2):**
+
+5. **`.claude/agents/`**: `implementer`, `reviewer-correctness`,
+   `reviewer-design`, `qa-close`, built from the existing briefs. Reviewers
+   get no `Edit`/`Write` tool; they keep Bash, which can still write files,
+   so the briefs must not claim more than that. `model:` takes the
+   `tier_map` id as is; `implementer` sets `isolation: worktree`.
+6. **The reader:** `validate` warns when an agent's `model:` disagrees with
+   `tier_map`. Evidence for rule 3 slipping: bragfile set it on 0 of 52 calls,
+   crustyimg on 21 of 52, and irradiance's 2026-08-18 mismatch.
+7. **A baseline `.claude/settings.json`** (`just *`, read-only git, the
+   instance's test command filled in at `init`; nothing that pushes). It is
+   instance-owned after the first copy. Evidence: 111–182 ad-hoc allow rules
+   per active instance.
+
+**Phase 3:** a `SubagentStop` hook or `just reconcile SPEC-NNN` that runs
+rule 1's `git log` / `git ls-remote` / `handback-sync --check` and warns.
+DEC-004 rejected a wrapper as low-value; the reconcile habit's track record
+reopens that, but build it last.
+
+**Not in this item:**
+- `sdt mcp serve` stays at step 3 of the DEC-014 sequence above. Typed tools
+  would let agents stop parsing hook-truncated Bash output, which is one
+  more reason for it, not a reason to reorder.
+- Cycle prompts as skills (`/design`, `/build`, `/verify`, `/ship`): see
+  *Candidate conventions*. There are 8 skill calls in the whole corpus, so it
+  is unearned.
+- A toolchain-brief length cap: N=1 (irradiance at 286 lines). Watch it.
 
 ## Explicitly rejected — recorded so it isn't re-asked
 
