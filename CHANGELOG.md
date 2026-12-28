@@ -2,6 +2,34 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-28 — delegated agents get no tool config: DEC-016 proposed, roadmap item (v0.6.61)
+
+Docs only, so no shipped content changes and the variants are untouched. The
+template copies no `.claude/` directory, so DEC-004's rules reach a delegated
+agent only when the orchestrator retypes them into its prompt. A read of the
+main and `subagents/` transcripts from all 9 instances counted where that
+fails.
+
+- **DEC-016 (proposed): delegated agents get their tools from committed
+  harness config.** Its evidence table covers `Agent` calls, `model` and
+  `isolation` use, and tool denials per instance. It proposes:
+  - `.claude/agents/` definitions built from the reviewer briefs, with a
+    `validate` reader for `model:` against `tier_map`;
+  - a baseline `.claude/settings.json`;
+  - scratch in a git-ignored `.scratch/`;
+  - rule 6, which is to wait with `Monitor` and never `sleep`;
+  - a `SubagentStop` reconcile hook.
+
+  Field names were checked against the Claude Code docs the same day.
+- **DEC-004 gets a forward pointer.** DEC-016 would retire its deferred Phase 3,
+  because the harness's `isolation: "worktree"` already does it, and would make
+  rule 2 "isolated or sequential". DEC-004's text stands until DEC-016 is
+  accepted.
+- **ROADMAP: a new now-tier item** phases the work. Phase 1 is buildable now
+  and covers the two largest failure counts. Two items go into *Candidate
+  conventions* as unearned: cycle prompts as skills, and a length cap on the
+  toolchain brief.
+
 ## 2026-12-27 — spec-level choices get a home: the spec's `## Design Decisions` (v0.6.60)
 
 Offered from monorail-000, which already runs this locally. Reviewed as
