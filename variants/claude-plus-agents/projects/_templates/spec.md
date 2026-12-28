@@ -127,6 +127,16 @@ job in **build** is to make these pass.
   - `"test description 1"` — asserts: ...
   - `"test description 2"` — asserts: ...
 
+## Design Decisions
+
+Choices that bind only this spec: wording, placement, test and gate detail,
+build order. A choice that binds work beyond this spec is a `DEC-*` instead;
+the test is whether a session in a later project would need it (AGENTS.md,
+"DEC or spec?"). Both are reviewed at the weekly review. Number items from D1,
+never reuse a number, and write `none` if there are none.
+
+- **SPEC-XXX/D1:** <choice> — <why> — <alternatives>
+
 ## Non-Goals
 
 Explicit scope limits. If the implementer thinks any of these need to

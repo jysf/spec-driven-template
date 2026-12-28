@@ -124,6 +124,16 @@ Written during **design**, BEFORE build. The implementer's job in
 - **`path/to/test.file`**
   - `"test description 1"` — asserts: ...
 
+## Design Decisions
+
+Choices that bind only this spec: wording, placement, test and gate detail,
+build order. A choice that binds work beyond this spec is a `DEC-*` instead;
+the test is whether a session in a later project would need it (AGENTS.md,
+"DEC or spec?"). Both are reviewed at the weekly review. Number items from D1,
+never reuse a number, and write `none` if there are none.
+
+- **SPEC-XXX/D1:** <choice> — <why> — <alternatives>
+
 ## Implementation Context
 
 *Read this section (and the files it points to) before starting
@@ -134,6 +144,8 @@ into the spec since there is no separate receiving agent.*
 
 - `DEC-NNN` — <one-line summary of why this matters here>
 - `DEC-MMM` — <one-line summary>
+- `SPEC-XXX/D1` — <one-line summary of an item in this spec's
+  `## Design Decisions` that the build must follow, if any>
 
 ### Constraints that apply
 
@@ -169,7 +181,9 @@ Gotchas, style preferences, reuse opportunities.
 - **PR (if applicable):**
 - **All acceptance criteria met?** yes/no
 - **New decisions emitted:**
-  - `DEC-NNN` — <title> (if any)
+  - `DEC-NNN` — <title> (if any; only a choice that binds work beyond this spec)
+- **New items in `## Design Decisions` above:**
+  - `SPEC-XXX/Dn` — <choice> (if any; every other non-trivial choice)
 - **Deviations from spec:**
   - [list]
 - **Follow-up work identified:**
