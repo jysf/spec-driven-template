@@ -37,7 +37,11 @@
 #             name, or a guessed base); reported, never written
 # Files the instance owns (AGENTS.md, guidance/, .repo-context.yaml, …) are
 # never written; when the template changed one since the base it is listed as a
-# notice with the command that shows the change.
+# notice with the command that shows the change. So is any other file the
+# template ships and the instance still has (.gitignore, guidance/*.md,
+# docs/PLAYBOOK.md, …) that changed upstream: not managed, so never written,
+# but silence there let plumb-000 miss the "template DEC-NNN" citation fix and
+# DEC-016's .scratch/ ignore.
 #
 # Run from the template repo, against a checkout on disk, like
 # instances-diff.sh: an instance has no copy of the template to update from.
@@ -104,8 +108,11 @@ esac
 # Owned by the template: the shared scripts and justfile (the justfile says so
 # in its banner; the app's recipes live in app.just), the variant's
 # projects/_templates/, its decisions/_template.md, its reference docs and its
-# CI workflows. Not test.sh, instances-diff.sh or this script (maintainer
-# tools), nor init.sh (it only runs before init).
+# CI workflows, and the template's own DECs at docs/decisions/ (scaffold-clean
+# keeps them because AGENTS.md and the templates cite "template DEC-NNN"; left
+# unmanaged, plumb-000 cited a DEC-016 it never received). The instance's own
+# DECs are at decisions/ and never match. Not test.sh, instances-diff.sh or
+# this script (maintainer tools), nor init.sh (it only runs before init).
 REF_DOCS="cost-tracking.md schema-reference.md porting.md versioning.md signals.md license-policy.md CONTEXTCORE_ALIGNMENT.md"
 managed_files() {
     tg ls-tree -r "$1" | awk -F'\t' -v v="variants/${VARIANT}/" -v docs=" ${REF_DOCS} " '
@@ -116,6 +123,7 @@ managed_files() {
                 p != "scripts/instances-diff.sh" && p != "scripts/template-update.sh" &&
                 p != "scripts/init.sh") ip = p
             else if (p == "justfile") ip = p
+            else if (p ~ /^docs\/decisions\/[^\/]+$/) ip = p
             else if (index(p, v) == 1) {
                 r = substr(p, length(v) + 1)
                 if (r ~ /^projects\/_templates\//) ip = r
@@ -336,6 +344,44 @@ if [ -n "$BASE_REV" ]; then
     done
 fi
 
+# Everything else the template ships that the instance still has: a variant
+# file, or a top-level docs/ file of the template's own that scaffold-clean
+# keeps (PLAYBOOK.md, USAGE.md). Reported when the template changed it since
+# the base and the instance doesn't already hold the new copy. Not managed, so
+# never written: the instance may well have made it its own.
+unmanaged_files() {   # rev -> "instance-path<TAB>template-path<TAB>blob-sha"
+    tg ls-tree -r "$1" | awk -F'\t' -v v="variants/${VARIANT}/" '
+        {
+            split($1, m, " "); sha = m[3]; p = $2
+            if (index(p, v) == 1) printf "%s\t%s\t%s\n", substr(p, length(v) + 1), p, sha
+            else if (p ~ /^docs\/[^\/]+$/) printf "%s\t%s\t%s\n", p, p, sha
+        }'
+}
+: > "$WORK/unmanaged.tsv"
+if [ -n "$BASE_REV" ]; then
+    unmanaged_files "$HEAD_REV" > "$WORK/uhead.tsv"
+    unmanaged_files "$BASE_REV" > "$WORK/ubase.tsv"
+    cut -f1 "$WORK/uhead.tsv" | sort -u | inst_hashes > "$WORK/uinst.tsv"
+    # A variant copy shadows a root copy of the same path, as init's cp does.
+    # VERSION and .variant are this script's and init's, not content.
+    awk -F'\t' -v skip=" ${OWNED} VERSION .variant " '
+        FILENAME == ARGV[1] { managed[$1] = 1; next }
+        FILENAME == ARGV[2] { if (!($1 in bs) || $2 ~ /^variants\//) bs[$1] = $3; next }
+        FILENAME == ARGV[3] { is[$1] = $2; next }
+        {
+            if (!($1 in hs)) order[++n] = $1
+            if (!($1 in hs) || $2 ~ /^variants\//) { hs[$1] = $3; hp[$1] = $2 }
+        }
+        END {
+            for (i = 1; i <= n; i++) {
+                p = order[i]
+                if ((p in managed) || index(skip, " " p " ")) continue
+                if (!(p in is) || !(p in bs)) continue
+                if (bs[p] != hs[p] && is[p] != hs[p]) printf "%s\t%s\n", p, hp[p]
+            }
+        }' "$WORK/head.tsv" "$WORK/ubase.tsv" "$WORK/uinst.tsv" "$WORK/uhead.tsv" > "$WORK/unmanaged.tsv"
+fi
+
 count() { awk -F'\t' -v a="$1" '$1 == a { n++ } END { print n + 0 }' "$WORK/plan2.tsv"; }
 N_CONFLICT=$(count conflict)
 
@@ -385,6 +431,12 @@ if [ "$JSON_OUT" = 1 ]; then
         notices+=("$(json_obj path "$(json_qs "$o")" \
             review "$(json_qs "git -C ${TPL} diff ${BASE_REV:0:12} ${HEAD_REV:0:12} -- ${tp}")")")
     done < "$WORK/notice.tsv"
+    unmanaged=()
+    while IFS="$(printf '\t')" read -r o tp; do
+        [ -n "$o" ] || continue
+        unmanaged+=("$(json_obj path "$(json_qs "$o")" \
+            review "$(json_qs "git -C ${TPL} diff ${BASE_REV:0:12} ${HEAD_REV:0:12} -- ${tp}")")")
+    done < "$WORK/unmanaged.tsv"
     counts=()
     for a in $ACTIONS; do counts+=("$a" "$(count "$a")"); done
     json_emit template-update "$(json_obj \
@@ -398,7 +450,8 @@ if [ "$JSON_OUT" = 1 ]; then
         scripts_held "$([ -n "$HOLD_REASON" ] && json_qs "$HOLD_REASON" || echo null)" \
         counts "$(json_obj "${counts[@]}")" \
         files "$(json_arr ${files[@]+"${files[@]}"})" \
-        owned_changed_upstream "$(json_arr ${notices[@]+"${notices[@]}"})")"
+        owned_changed_upstream "$(json_arr ${notices[@]+"${notices[@]}"})" \
+        unmanaged_changed_upstream "$(json_arr ${unmanaged[@]+"${unmanaged[@]}"})")"
     [ "$APPLIED" = 1 ] && [ "$VERSION_BUMPED" = 0 ] && exit 1
     exit 0
 fi
@@ -455,6 +508,13 @@ if [ -s "$WORK/notice.tsv" ]; then
     while IFS="$(printf '\t')" read -r o tp; do
         echo "    ${o}   ${DIM}git -C ${TPL} diff ${BASE_REV:0:7} ${HEAD_REV:0:7} -- ${tp}${RESET}"
     done < "$WORK/notice.tsv"
+fi
+if [ -s "$WORK/unmanaged.tsv" ]; then
+    echo ""
+    echo "  ${BOLD}Not managed, but changed in the template since ${BASE_VERSION}${RESET} ${DIM}(never written; review and port what you want):${RESET}"
+    while IFS="$(printf '\t')" read -r o tp; do
+        echo "    ${o}   ${DIM}git -C ${TPL} diff ${BASE_REV:0:7} ${HEAD_REV:0:7} -- ${tp}${RESET}"
+    done < "$WORK/unmanaged.tsv"
 fi
 echo ""
 if [ "$APPLIED" = 1 ]; then

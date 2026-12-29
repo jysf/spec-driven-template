@@ -1877,6 +1877,8 @@ fi
 # docs/decisions/DEC-NNN-*.md path may follow it). The file set is the one
 # template-update.sh owns, REF_DOCS read from that script so the two can't drift,
 # plus the instance-owned files a new scaffold copies, init.sh and PLAYBOOK.md.
+# Not docs/decisions/, though template-update manages it: those ARE the template
+# DECs, so a bare id there names its neighbour, as in this repo.
 # Instance-id examples are allowed by their exact text.
 bare_template_decs() {   # FILE... -> "file:line: text" for each bare citation
     awk '
@@ -3778,7 +3780,8 @@ TU=$(mktemp -d 2>/dev/null || mktemp -d -t template-update-test)
 TU_T="$TU/template"; TU_I="$TU/instance"
 tug() { git -C "$1" -c user.email=t@t -c user.name=t "${@:2}"; }
 mkdir -p "$TU_T/scripts" "$TU_T/variants/claude-only/projects/_templates" \
-         "$TU_T/variants/claude-only/docs" "$TU_T/variants/claude-plus-agents"
+         "$TU_T/variants/claude-only/docs" "$TU_T/variants/claude-plus-agents" \
+         "$TU_T/variants/claude-only/guidance" "$TU_T/docs/decisions"
 cp "$TEMPLATE_ROOT/scripts/_lib.sh" "$TEMPLATE_ROOT/scripts/template-update.sh" "$TU_T/scripts/"
 printf '#!/usr/bin/env bash\necho a1\n' > "$TU_T/scripts/a.sh"
 printf '#!/usr/bin/env bash\necho b-top\necho b-mid\necho b-mid2\necho b-mid3\necho b-end\n' > "$TU_T/scripts/b.sh"
@@ -3788,12 +3791,25 @@ printf 'default:\n    @echo hi\n' > "$TU_T/justfile"
 printf '# spec template v1\n' > "$TU_T/variants/claude-only/projects/_templates/spec.md"
 printf '# cost doc v1\n' > "$TU_T/variants/claude-only/docs/cost-tracking.md"
 printf '# AGENTS v1\n' > "$TU_T/variants/claude-only/AGENTS.md"
+# The template's own DECs (managed), and files it ships but doesn't manage: a
+# variant .gitignore and guidance doc, and a root docs/ file scaffold-clean keeps.
+printf '# DEC-001 v1\n' > "$TU_T/docs/decisions/DEC-001-one.md"
+printf '# INDEX v1\n' > "$TU_T/docs/decisions/INDEX.md"
+printf 'node_modules/\n' > "$TU_T/variants/claude-only/.gitignore"
+printf '# notes v1\n' > "$TU_T/variants/claude-only/guidance/notes.md"
+printf '# PLAYBOOK v1\n' > "$TU_T/docs/PLAYBOOK.md"
 echo 1.0.0 > "$TU_T/VERSION"
 tug "$TU_T" init -q && tug "$TU_T" add -A && tug "$TU_T" commit -q -m v1
 
 # The instance, scaffolded from 1.0.0, then edited: its spec template, its
 # AGENTS.md, the bottom of b.sh, and c.sh's one line.
-mkdir -p "$TU_I/scripts" "$TU_I/projects/_templates" "$TU_I/docs"
+mkdir -p "$TU_I/scripts" "$TU_I/projects/_templates" "$TU_I/docs" "$TU_I/guidance" "$TU_I/decisions"
+cp -R "$TU_T/docs/decisions" "$TU_I/docs/"
+cp "$TU_T/docs/PLAYBOOK.md" "$TU_I/docs/"
+cp "$TU_T/variants/claude-only/.gitignore" "$TU_I/"
+cp "$TU_T/variants/claude-only/guidance/notes.md" "$TU_I/guidance/"
+# The instance's own DEC, with a number the template also uses: never touched.
+printf '# our DEC-001\n' > "$TU_I/decisions/DEC-001-ours.md"
 cp "$TU_T"/scripts/_lib.sh "$TU_T"/scripts/a.sh "$TU_T"/scripts/b.sh "$TU_T"/scripts/c.sh "$TU_I/scripts/"
 cp "$TU_T/justfile" "$TU_T/VERSION" "$TU_I/"
 cp "$TU_T/variants/claude-only/docs/cost-tracking.md" "$TU_I/docs/"
@@ -3813,6 +3829,13 @@ sed_inplace_portable 's/^echo b-top$/echo b-top-v2/' "$TU_T/scripts/b.sh"
 printf '#!/usr/bin/env bash\necho c2\n' > "$TU_T/scripts/c.sh"
 printf '#!/usr/bin/env bash\necho d\n' > "$TU_T/scripts/d.sh"; chmod +x "$TU_T/scripts/d.sh"
 printf '# AGENTS v2\n' > "$TU_T/variants/claude-only/AGENTS.md"
+# A new template DEC, an amended one, and two unmanaged files changed upstream
+# (guidance/notes.md is left as it was, so it must not be reported).
+printf '# DEC-001 v2\n' > "$TU_T/docs/decisions/DEC-001-one.md"
+printf '# DEC-002 new\n' > "$TU_T/docs/decisions/DEC-002-two.md"
+printf '# INDEX v2\n' > "$TU_T/docs/decisions/INDEX.md"
+printf 'node_modules/\n.scratch/\n' > "$TU_T/variants/claude-only/.gitignore"
+printf '# PLAYBOOK v2, template DEC-001\n' > "$TU_T/docs/PLAYBOOK.md"
 echo 1.1.0 > "$TU_T/VERSION"
 tug "$TU_T" add -A && tug "$TU_T" commit -q -m v1.1
 TU_RUN="$TU_T/scripts/template-update.sh"
@@ -3821,7 +3844,9 @@ TU_RUN="$TU_T/scripts/template-update.sh"
 tu_rc=0; tu_out=$("$TU_RUN" "$TU_I" 2>&1) || tu_rc=$?
 assert_eq "$tu_rc" "0" "template-update dry run exits 0"
 for want in "update    scripts/a.sh" "update    scripts/_lib.sh" "merge     scripts/b.sh" \
-            "conflict  scripts/c.sh" "add       scripts/d.sh"; do
+            "conflict  scripts/c.sh" "add       scripts/d.sh" \
+            "update    docs/decisions/DEC-001-one.md" "update    docs/decisions/INDEX.md" \
+            "add       docs/decisions/DEC-002-two.md"; do
     case "$tu_out" in
         *"$want"*) : ;;
         *) fail "template-update dry run missing '${want}': ${tu_out}" ;;
@@ -3835,6 +3860,20 @@ esac
 case "$tu_out" in
     *"AGENTS.md"*"git -C"*"diff"*) pass "template-update lists an instance-owned file changed upstream, never writes it" ;;
     *) fail "template-update did not list AGENTS.md as changed upstream: ${tu_out}" ;;
+esac
+tu_unmanaged=$(printf '%s\n' "$tu_out" | sed -n '/Not managed, but changed in the template/,$p')
+case "$tu_unmanaged" in
+    *".gitignore"*"git -C"*"diff"*) : ;;
+    *) fail "template-update did not report .gitignore as unmanaged and changed upstream: ${tu_out}" ;;
+esac
+case "$tu_unmanaged" in
+    *"docs/PLAYBOOK.md"*) : ;;
+    *) fail "template-update did not report the root docs/PLAYBOOK.md as changed upstream: ${tu_out}" ;;
+esac
+case "$tu_unmanaged" in
+    *"guidance/notes.md"*|*"AGENTS.md"*|*"docs/decisions/"*|*"VERSION"*)
+        fail "the unmanaged notice lists a file it shouldn't (unchanged upstream, owned, or managed): ${tu_unmanaged}" ;;
+    *) pass "template-update reports unmanaged files changed upstream, and only those" ;;
 esac
 [ -z "$(git -C "$TU_I" status --porcelain)" ] && pass "template-update dry run writes nothing" \
     || fail "template-update dry run changed the instance: $(git -C "$TU_I" status --porcelain)"
@@ -3856,6 +3895,12 @@ assert_eq "$(tail -n 1 "$TU_I/scripts/b.sh")" "echo b-end-ours" "a clean merge k
 assert_eq "$(sed -n 1p "$TU_I/projects/_templates/spec.md")" "# spec template v1, edited here" "a kept file is untouched"
 assert_eq "$(sed -n 1p "$TU_I/AGENTS.md")" "# AGENTS, ours" "an instance-owned file is untouched"
 [ -x "$TU_I/scripts/d.sh" ] && pass "an added script arrives executable" || fail "added script d.sh is not executable"
+assert_eq "$(cat "$TU_I/docs/decisions/DEC-002-two.md" 2>/dev/null)" "# DEC-002 new" "a template DEC new since the base reaches docs/decisions/"
+assert_eq "$(cat "$TU_I/docs/decisions/DEC-001-one.md")" "# DEC-001 v2" "an amended template DEC is updated in docs/decisions/"
+assert_eq "$(cat "$TU_I/decisions/DEC-001-ours.md")" "# our DEC-001" "the instance's own decisions/ is never touched"
+[ ! -e "$TU_I/decisions/DEC-002-two.md" ] && pass "no template DEC lands in the instance's decisions/" \
+    || fail "a template DEC was written into the instance's decisions/"
+assert_eq "$(cat "$TU_I/.gitignore")" "node_modules/" "an unmanaged file changed upstream is reported, never written"
 tu_draft=$(printf '%s\n' "$tu_out" | sed -n 's/.*conflict markers, for the conflicts above: //p' | sed -n 1p)
 if [ -n "$tu_draft" ] && grep -q '^<<<<<<< ' "$tu_draft/scripts/c.sh" 2>/dev/null; then
     pass "the conflict's merged draft, with markers, is saved outside the instance"
@@ -3918,8 +3963,11 @@ d = d["data"]
 assert d["base_version"] == "1.0.0" and d["template_version"] == "1.1.0", d
 assert d["applied"] is False and d["counts"]["conflict"] >= 1, d
 assert any(n["path"] == "AGENTS.md" for n in d["owned_changed_upstream"]), d
+um = sorted(n["path"] for n in d["unmanaged_changed_upstream"])
+assert um == [".gitignore", "docs/PLAYBOOK.md"], um
+assert all("diff" in n["review"] for n in d["unmanaged_changed_upstream"]), d
 ' 2>/dev/null; then
-        pass "template-update --json follows the envelope and reports counts and owned changes"
+        pass "template-update --json follows the envelope and reports counts, owned and unmanaged changes"
     else
         fail "template-update --json unexpected: $("$TU_RUN" --json --base 1.0.0 "$TU_I" 2>&1 || true)"
     fi

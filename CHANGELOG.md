@@ -2,6 +2,37 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-28 — template-update manages docs/decisions/ and reports unmanaged changes (v0.6.63)
+
+Two gaps found while updating plumb-000 from 0.6.56 to 0.6.62
+(jysf/plumb-000#22). Both needed fixes by hand that a review caught.
+
+- **`docs/decisions/*` is template-managed.** An instance keeps the
+  template's own DECs there, and AGENTS.md and the templates cite them as
+  "template DEC-NNN". The updater skipped the folder, so plumb-000's AGENTS.md
+  cited a DEC-016 it never received, and its DEC-004 and `INDEX.md` were
+  stale. The same three-way update as other managed files now applies. The
+  instance's own DECs, at root `decisions/`, never match and are never touched.
+  Against plumb-000 at 0.6.56 the dry run now adds DEC-016 and updates DEC-004
+  and `INDEX.md`.
+- **"Not managed, but changed in the template".** This is a new notice beside
+  the owned-file list. It covers any file the variant ships, or any top-level
+  `docs/` file of the template's (PLAYBOOK.md, USAGE.md), when the instance
+  still has it, the template changed it since the base, and the instance
+  doesn't already hold the new copy. Managed and owned files, `VERSION` and
+  `.variant` are excluded. Like the owned notice it is never written, and each
+  entry shows the `git diff` to review. `--json` gains
+  `unmanaged_changed_upstream`. On plumb-000 it lists `docs/PLAYBOOK.md`,
+  `.gitignore` (DEC-016's `.scratch/`) and `guidance/recommended-tools.md`,
+  the three files the update missed.
+- **Tests:** the synthetic template now carries `docs/decisions/`, a variant
+  `.gitignore` and guidance doc, and a root `docs/PLAYBOOK.md`. The tests check
+  that a DEC new since the base is added, an amended DEC is updated, and the
+  instance's `decisions/DEC-001-*` is untouched even though its number
+  collides. They check that `.gitignore` and PLAYBOOK.md are reported and not
+  written, and that a file unchanged upstream is not reported. `--json`
+  reports exactly those two.
+
 ## 2026-12-28 — delegated agents: scratch in the worktree, wait with Monitor (v0.6.62)
 
 DEC-016 Phase 1, in both variants. DEC-016 is now accepted, with Phases 2 and
