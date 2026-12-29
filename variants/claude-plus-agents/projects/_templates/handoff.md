@@ -41,6 +41,10 @@ repo:
 #                   largest output_tokens, include subagents/ (basis: transcript).
 #                   Summing every line over-counts ~2×. `/cost` in the desktop
 #                   Code tab reports context size, not spend.
+#   Claude Code SUB-AGENT (the Agent tool) → you cannot see your own usage.
+#                   Leave tokens_total null and set basis: agent-result. The
+#                   orchestrator copies subagent_tokens from the Agent result
+#                   into this block before handback-sync (template DEC-016).
 #   API           → the `usage` objects, summed (basis: api-usage)
 #   another agent → whatever your harness reports as total tokens
 # If your platform genuinely exposes NO token count, set tokens_total: null AND

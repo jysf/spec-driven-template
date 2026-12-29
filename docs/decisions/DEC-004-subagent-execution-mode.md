@@ -40,11 +40,14 @@ tags: [architecture, process, methodology, sub-agents, delegation, orchestration
 > low-value — the rule ships the exact `git log`/`git ls-remote` commands, which
 > is the mechanical part; a wrapper adds little.
 >
-> **Proposed amendment 2026-12-28: [DEC-016](DEC-016-harness-native-delegation.md).**
-> It would retire Phase 3 (the harness's `isolation: "worktree"` already does
-> it), make rule 2 "isolated or sequential", add rule 6 (wait with
-> `Monitor`, not `sleep`), and reopen the reconcile-helper question with
-> transcript evidence. Until DEC-016 is accepted, the text below stands.
+> **Amended 2026-12-28 by [DEC-016](DEC-016-harness-native-delegation.md)
+> (shipped v0.6.62).** Phase 3 is retired: the harness's `isolation:
+> "worktree"` does it, so no bash worktree manager is built and open question
+> #1 is closed. Rule 2 is now "isolated or sequential". There is a new rule 6
+> (wait with `Monitor`, not `sleep`). A Claude sub-agent's `tokens_total` is
+> copied by the orchestrator from the `Agent` result. The reconcile-helper
+> question is reopened as DEC-016 Phase 3. Where the text below disagrees,
+> DEC-016 wins.
 
 ## Context
 

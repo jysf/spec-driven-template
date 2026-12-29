@@ -334,6 +334,14 @@ cycles the cost gate requires, and the orchestrator has no meter for an agent it
 doesn't host. The agent that ran the cycle is the only party that knows the
 number.
 
+**One exception: a Claude Code sub-agent (the `Agent` tool).** It cannot see its
+own usage, but the orchestrator can, because `subagent_tokens` comes back in the
+`Agent` result. So the sub-agent fills everything else in `handback:`, leaves
+`tokens_total: null` and sets `basis: agent-result`. The orchestrator copies
+the figure into the handoff before `handback-sync` (template DEC-016). That is
+transcribing a meter, not estimating. A separate session or another tool still
+fills its own number.
+
 ```bash
 just handback-sync SPEC-042         # transcribe reported cost → cost.sessions
 ```
@@ -572,7 +580,7 @@ before any commit.
 ### Delegated execution (sub-agents) — template DEC-004
 
 This variant delegates build/verify to a separate implementer/reviewer agent (a
-fresh Claude session or subagent, or another tool) via `HANDOFF-*`. Five rules keep that delegation honest:
+fresh Claude session or subagent, or another tool) via `HANDOFF-*`. Six rules keep that delegation honest:
 
 1. **Reconcile over self-report — never flip `handoff.status` to `completed` (or
    advance `task.cycle`) on the sub-agent's word alone.** After it reports, verify
@@ -597,11 +605,16 @@ fresh Claude session or subagent, or another tool) via `HANDOFF-*`. Five rules k
    *cheap* and it is *mechanical* — it needs no judgement, only the habit of
    looking before acting. In this variant the surface is larger, because a
    delegated agent's handback is a claim too.
-2. **One sub-agent at a time; no interleaved tree ops.** Launch exactly one
-   build/verify sub-agent, then do **no** git/tree operations in the shared
-   checkout — no `new-spec`, `checkout`, or commits, and don't design the next
-   spec — until it reports complete and its branch is merged. The structural fix
-   is per-agent `git worktree` isolation (the worktree habit above).
+2. **Isolated or sequential.** Give a build/verify sub-agent its own worktree:
+   the Agent tool's `isolation: "worktree"` does it mechanically, and isolated
+   sub-agents may run in parallel. An isolated sub-agent starts from the
+   default branch, so name the branch it works on in its prompt or handoff.
+   Claude Code loads its `CLAUDE.md` from the main checkout, not the worktree
+   copy. A sub-agent **without** isolation shares the working tree: launch
+   exactly one, then do **no** git/tree operations in the shared checkout (no
+   `new-spec`, `checkout` or commits, and don't design the next spec) until it
+   reports complete and its branch is merged. Interleaving corrupts a branch.
+   (Rule amended by template DEC-016.)
 3. **Set the sub-agent's model explicitly** from `.repo-context.yaml`
    `spec.agent.tier_map` (design/build/verify) — don't rely on a default (a silent
    Opus default is a ~6× cost surprise). `new-spec`/`new-patch` stamp `agents.*` /
@@ -618,6 +631,12 @@ fresh Claude session or subagent, or another tool) via `HANDOFF-*`. Five rules k
    assertion lib, lint/format quirks, runtime globals, installed dev utilities,
    gotchas) so it doesn't. The template ships the slot; the instance fills the
    truth — keep the brief current or the implementer will trust a stale fact.
+6. **Wait with the harness, never with `sleep`.** Run a long gate (the full
+   suite, a fuzz run, a release build) with `run_in_background` and watch it
+   with `Monitor`, or whatever your harness offers instead. Claude Code blocks
+   `sleep N; cat log`, and where it doesn't, the agent spends a turn guessing.
+   Put this rule in a sub-agent's brief too, since it is the one running the
+   gates (template DEC-016).
 
 ---
 
@@ -680,11 +699,17 @@ Before writing code:
    cold implementer otherwise re-derives loop by loop. **The coordinator injects
    this brief into the handoff / implementer prompt** (template DEC-004 rule 5).
 6. If anything is ambiguous, add to `/guidance/questions.yaml` and stop.
+7. Put scratch files (logs, probes, throwaway checkouts) in `.scratch/` at the
+   repo root. It is git-ignored, and it is inside whichever worktree you run
+   in. Not `/tmp`: Claude Code refuses writes outside an isolated agent's
+   worktree (template DEC-016).
 
 When done:
 1. Fill in the handoff's `## Completion` section (including reflection).
 2. Update `handoff.status` → `completed`; update spec's `task.cycle` → `verify`.
-3. Fill the handoff's `handback:` block, including a real `tokens_total`.
+3. Fill the handoff's `handback:` block, including a real `tokens_total`
+   (as a Claude Code sub-agent, leave it null with `basis: agent-result`; see
+   the handback contract in §8).
    **Do not write the spec's `cost.sessions` yourself** — the orchestrator's
    `just handback-sync` transcribes it. One owner per field: when both the
    agent and the script wrote it, cycles landed twice.
@@ -728,8 +753,9 @@ has no uncommitted changes to look at and falls back with a warning. `just decis
 for optional, heavier verify tooling (e.g. LineSpec for protocol-level
 integration tests).
 
-Fill the verify handoff's `handback:` block (with a real `tokens_total`)
-before returning the verdict — not `cost.sessions`; `just handback-sync`
+Fill the verify handoff's `handback:` block (with a real `tokens_total`, or
+null with `basis: agent-result` as a Claude Code sub-agent) before returning
+the verdict — not `cost.sessions`; `just handback-sync`
 transcribes it.
 
 Output: ✅ APPROVED (with SHA) / ⚠ PUNCH LIST / ❌ REJECTED.

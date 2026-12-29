@@ -2,6 +2,34 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-28 — delegated agents: scratch in the worktree, wait with Monitor (v0.6.62)
+
+DEC-016 Phase 1, in both variants. DEC-016 is now accepted, with Phases 2 and
+3 still unbuilt. The changes target the two largest failure counts from the
+instance transcripts: 451 worktree-isolation refusals from scratch paths in
+`/tmp`, and more than 30 blocked `sleep` polls.
+
+- **Scratch goes in `.scratch/`.** It is in both shipped `.gitignore` files,
+  and AGENTS.md "During build" step 7 sends logs, probes and throwaway
+  checkouts there instead of `/tmp`.
+- **Delegated execution, rule 6 (new): wait with `run_in_background` +
+  `Monitor`, never `sleep`.** The section now says six rules.
+- **Rule 2 is "isolated or sequential".** `isolation: "worktree"` lets
+  sub-agents run in parallel. An isolated sub-agent starts from the default
+  branch and loads `CLAUDE.md` from the main checkout, so the rule says to
+  name its branch. A non-isolated sub-agent keeps the old one-at-a-time rule.
+  DEC-004's deferred Phase 3 is retired, and its header records the amendment.
+- **Handback, claude-plus-agents:** a Claude Code sub-agent leaves
+  `tokens_total` null with `basis: agent-result`, and the orchestrator copies
+  `subagent_tokens` from the `Agent` result before `handback-sync`. This is
+  stated in the handback contract, the build and verify steps, and the handoff
+  template's comment. It matches what 244 of 245 diamond-exif handbacks
+  already did.
+- **Tests:** git ignores `.scratch/` under each variant's shipped `.gitignore`
+  (checked with `git check-ignore`, not by grepping for the line). Both
+  variants carry rule 6 and the new rule 2, and the old rule-2 heading is
+  gone. The handoff template and AGENTS.md carry the handback exception.
+
 ## 2026-12-28 — delegated agents get no tool config: DEC-016 proposed, roadmap item (v0.6.61)
 
 Docs only, so no shipped content changes and the variants are untouched. The

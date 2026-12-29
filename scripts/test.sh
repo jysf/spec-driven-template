@@ -2757,14 +2757,59 @@ assert_contains "AGENTS.md" "guidance/toolchain-brief\.md" \
     "AGENTS.md references the toolchain brief (During build + Pointers)"
 assert_contains "AGENTS.md" "toolchain-brief\.md.*DEC-004" \
     "AGENTS.md dir diagram lists toolchain-brief.md (DEC-004)"
-# The delegated-execution section now carries all five rules.
-assert_contains "AGENTS.md" "five rules keep" \
-    "delegated-execution section grows to five rules (DEC-004 Phase 2)"
+# The delegated-execution section carries six rules: DEC-004's five plus
+# DEC-016's rule 6.
+assert_contains "AGENTS.md" "six rules keep" \
+    "delegated-execution section carries six rules (DEC-004 + DEC-016 rule 6)"
 # Rule 4: the deps constraint carves out the trivial DEV-only + DEC exception.
 assert_contains "guidance/constraints.yaml" "DEV-only dependency" \
     "deps constraint sanctions a trivial DEV-only dep in one build pass (rule 4)"
 assert_contains "guidance/constraints.yaml" "top-level RUNTIME dependency" \
     "deps constraint scopes its hard gate to runtime deps (rule 4)"
+
+# ============================================================
+# DEC-016 Phase 1 (v0.6.62): scratch in the worktree, rule 6, rule 2, handback
+# ============================================================
+# Both variants, checked at the template source: a scaffold only ever holds one.
+for v in claude-only claude-plus-agents; do
+    vdir="$TEMPLATE_ROOT/variants/$v"
+    # The reader for .scratch/ is git itself: assert that git ignores a file
+    # there under the shipped .gitignore, not that the line exists.
+    gi_dir="$SCRATCH/dec016-gitignore-$v"
+    rm -rf "$gi_dir"; mkdir -p "$gi_dir/.scratch"
+    cp "$vdir/.gitignore" "$gi_dir/.gitignore"
+    : > "$gi_dir/.scratch/test.log"; : > "$gi_dir/kept.txt"
+    ( cd "$gi_dir" && git init -q ) >/dev/null 2>&1
+    if ( cd "$gi_dir" && git check-ignore -q .scratch/test.log ); then
+        pass "$v: shipped .gitignore ignores .scratch/ (DEC-016)"
+    else
+        fail "$v: shipped .gitignore does not ignore .scratch/"
+    fi
+    if ( cd "$gi_dir" && git check-ignore -q kept.txt ); then
+        fail "$v: .gitignore over-ignores (kept.txt ignored)"
+    else
+        pass "$v: .gitignore leaves ordinary files tracked"
+    fi
+    assert_eq "$(grep -c 'in `.scratch/` at the' "$vdir/AGENTS.md")" "1" \
+        "$v AGENTS.md During build sends scratch to .scratch/ (DEC-016)"
+    assert_eq "$(grep -c 'Wait with the harness, never with `sleep`' "$vdir/AGENTS.md")" "1" \
+        "$v AGENTS.md carries delegated-execution rule 6 (DEC-016)"
+    assert_eq "$(grep -c 'Isolated or sequential' "$vdir/AGENTS.md")" "1" \
+        "$v AGENTS.md rule 2 is 'isolated or sequential' (DEC-016)"
+    assert_eq "$(grep -c 'One sub-agent at a time; no interleaved tree ops' "$vdir/AGENTS.md")" "0" \
+        "$v AGENTS.md no longer carries the old rule 2 heading"
+done
+# The handback exception lives where the sub-agent reads it: the handoff
+# template, and the AGENTS.md contract the orchestrator reads.
+pa="$TEMPLATE_ROOT/variants/claude-plus-agents"
+assert_eq "$(grep -c 'SUB-AGENT (the Agent tool)' "$pa/projects/_templates/handoff.md")" "1" \
+    "handoff template tells a Claude sub-agent to leave tokens_total null (DEC-016)"
+assert_eq "$(grep -c 'One exception: a Claude Code sub-agent' "$pa/AGENTS.md")" "1" \
+    "AGENTS.md handback contract names the orchestrator-copies exception (DEC-016)"
+# basis: agent-result must stay a value the handoff template offers, or the
+# exception points at a basis nothing accepts.
+assert_eq "$(grep -c 'basis: null .*agent-result' "$pa/projects/_templates/handoff.md")" "1" \
+    "handoff template's basis vocabulary includes agent-result"
 
 # ============================================================
 # DEC-006 (v0.5.29): release-spec template + runtime pre-flight

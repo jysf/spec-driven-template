@@ -3,7 +3,7 @@ insight:
   id: DEC-016
   type: decision
   confidence: 0.6
-status: proposed            # proposed | accepted | superseded
+status: accepted            # proposed | accepted | superseded
 created_at: 2026-12-28
 deciders: [jysf, claude]
 supersedes: null
@@ -23,7 +23,10 @@ tags: [architecture, delegation, sub-agents, tools, permissions, harness]
 
 # DEC-016: delegated agents get their tools from committed harness config, not from prose
 
-> **This is the template's own decision log** (meta). **Status: proposed.**
+> **This is the template's own decision log** (meta). **Status: accepted
+> 2026-12-28. Phase 1 shipped in v0.6.62:** scratch in `.scratch/`, rule 6,
+> rule 2 rewritten as "isolated or sequential", and the Claude sub-agent
+> handback exception, in both variants. **Phases 2 and 3 are not built.**
 > It amends [DEC-004](DEC-004-subagent-execution-mode.md): it replaces the
 > deferred Phase 3, rewrites rule 2, adds a rule 6, and corrects the handback
 > flow that [DEC-013](DEC-013-delegated-cost-handback.md) describes for Claude
@@ -103,7 +106,7 @@ scratch rule. A committed `settings.json` carries the permission baseline that
 each instance now builds one prompt at a time (crustyimg 182 allow rules,
 bragfile 166, zany 111, many of them one-off absolute paths).
 
-## Decision (proposed)
+## Decision
 
 **The template ships committed harness configuration for delegated cycles.
 `AGENTS.md` stays the source of truth for what the rules are. The config is
