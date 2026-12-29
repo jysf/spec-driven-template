@@ -1286,7 +1286,7 @@ transcripts from all 9 instances, mined 2026-12-28. The template ships no
 `.claude/` directory, so every DEC-004 rule reaches a delegated agent only if
 the orchestrator retypes it into the prompt. The counts show where that fails.
 
-**Phase 1, buildable now (prose plus one ignore line, both variants):**
+**Phase 1: ✅ shipped v0.6.62 (2026-12-28), as written below.**
 
 1. **Scratch goes in a git-ignored `.scratch/` in the worktree.** Add it to
    `AGENTS.md` "During build", `_templates/handoff.md` and `.gitignore`.

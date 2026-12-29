@@ -556,6 +556,10 @@ Before writing code:
    cold build agent otherwise re-derives loop by loop. **When delegating build
    to a sub-agent, inject this brief into its prompt** (template DEC-004 rule 5).
 6. If anything is ambiguous, add to `/guidance/questions.yaml` and stop.
+7. Put scratch files (logs, probes, throwaway checkouts) in `.scratch/` at the
+   repo root. It is git-ignored, and it is inside whichever worktree you run
+   in. Not `/tmp`: Claude Code refuses writes outside an isolated agent's
+   worktree (template DEC-016).
 
 When done:
 1. Fill in spec's `## Build Completion` (including reflection).
@@ -660,7 +664,7 @@ risk. Five habits keep it at bay:
 ### Delegated execution (sub-agents) — template DEC-004
 
 When you delegate a build or verify cycle to a fresh sub-agent (e.g. via the
-Agent tool), five rules keep the delegation honest:
+Agent tool), six rules keep the delegation honest:
 
 1. **Reconcile over self-report — never advance a cycle on a sub-agent's word
    alone.** After it returns, verify the *claimed* result against actual **git +
@@ -683,12 +687,16 @@ Agent tool), five rules keep the delegation honest:
    Prefer the source: run the count, read the corpus, check the remote. This is
    *cheap* and it is *mechanical* — it needs no judgement, only the habit of
    looking before acting.
-2. **One sub-agent at a time; no interleaved tree ops.** Launch exactly one
-   build/verify sub-agent, then do **no** git/tree operations — no `new-spec`,
-   `checkout`, or commits, and don't design the next spec — until it reports
-   complete and its branch is merged. Sub-agents share this working tree and are
-   auto-backgrounded; interleaving corrupts a branch. The structural fix is
-   per-agent `git worktree` isolation (habit 5 above).
+2. **Isolated or sequential.** Give a build/verify sub-agent its own worktree:
+   the Agent tool's `isolation: "worktree"` does it mechanically, and isolated
+   sub-agents may run in parallel. An isolated sub-agent starts from the
+   default branch, so name the branch it works on in its prompt. Claude Code
+   loads its `CLAUDE.md` from the main checkout, not the worktree copy. A
+   sub-agent **without** isolation shares this working tree: launch exactly
+   one, then do **no** git/tree operations (no `new-spec`, `checkout` or
+   commits, and don't design the next spec) until it reports complete and its
+   branch is merged. Interleaving corrupts a branch. (Rule amended by
+   template DEC-016.)
 3. **Set the sub-agent's model explicitly** from `.repo-context.yaml`
    `spec.agent.tier_map` (design/build/verify) — don't rely on a default (a
    silent Opus default is a ~6× cost surprise). `new-spec`/`new-patch` already
@@ -705,6 +713,12 @@ Agent tool), five rules keep the delegation honest:
    lib, lint/format quirks, runtime globals, installed dev utilities, gotchas) so
    it doesn't. The template ships the slot; the instance fills the truth — keep
    the brief current or a sub-agent will trust a stale fact.
+6. **Wait with the harness, never with `sleep`.** Run a long gate (the full
+   suite, a fuzz run, a release build) with `run_in_background` and watch it
+   with `Monitor`, or whatever your harness offers instead. Claude Code blocks
+   `sleep N; cat log`, and where it doesn't, the agent spends a turn guessing.
+   Put this rule in a sub-agent's brief too, since it is the one running the
+   gates (template DEC-016).
 
 ---
 
