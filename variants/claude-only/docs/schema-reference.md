@@ -217,7 +217,7 @@ cost:
     - cycle: <frame|design|build|verify|ship>
       agent: <model id>
       interface: <claude-code|claude-ai|api|ollama|other>
-      basis: <transcript|agent-result|slash-cost|api-usage|estimate>   # open set
+      basis: <transcript|cost-state|agent-result|slash-cost|api-usage|estimate>   # open set
       tokens_total: <int>                # ONE combined count (real on build/verify)
       estimated_usd: <float>             # per component (docs/cost-tracking.md)
       duration_minutes: <number>

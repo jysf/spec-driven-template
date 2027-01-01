@@ -38,7 +38,8 @@ For each metered cycle (build, verify), write the real values into cost.sessions
                     transcript), not the one the prompt or tier_map named
   duration_minutes= round(duration_ms / 60000)
   estimated_usd   = priced per component at that model's list rates, cache
-                    reads at 0.10× input and cache writes at 1.25× (5-minute)
+                    reads at its cache-read rate (0.025–0.10× input, by
+                    model) and cache writes at 1.25× (5-minute)
                     or 2× (1-hour); the formula is in docs/cost-tracking.md
                     "Pricing". Not tokens_total × one rate: that overstated
                     2.6–14.7× on cache-heavy cycles.
