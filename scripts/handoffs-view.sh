@@ -26,7 +26,7 @@ read_hf() {
     ' "$1"
 }
 
-ids=(); sts=(); tos=(); froms=(); specs=()
+outs=(); sats=(); ids=(); sts=(); tos=(); froms=(); specs=()
 while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "$f" in */prompts/*) continue ;; esac
@@ -35,6 +35,8 @@ while IFS= read -r f; do
     tos+=("$(read_hf "$f" handoff to_agent)")
     froms+=("$(read_hf "$f" handoff from_agent)")
     specs+=("$(read_hf "$f" task spec_id)")
+    o=$(get_run_field "$f" outcome); is_set "$o" || o=""; outs+=("$o")
+    s=$(get_run_field "$f" satisfaction); is_number "$s" || s=null; sats+=("$s")
 done < <(find "${REPO_ROOT}/projects" -type f -name 'HANDOFF-*.md' 2>/dev/null | sort)
 total=${#ids[@]}
 open=0
@@ -49,7 +51,9 @@ if [ "$JSON_OUT" = 1 ]; then
             "handoff.status" "$(json_qs "${sts[$i]:-?}")" \
             "handoff.from_agent" "$(json_qs "${froms[$i]:-?}")" \
             "handoff.to_agent" "$(json_qs "${tos[$i]:-?}")" \
-            "task.spec_id" "$(json_qs "${specs[$i]:-?}")")")
+            "task.spec_id" "$(json_qs "${specs[$i]:-?}")" \
+            "run.outcome" "$([ -n "${outs[$i]}" ] && json_qs "${outs[$i]}" || echo null)" \
+            "run.satisfaction" "${sats[$i]}")")
         i=$((i + 1))
     done
     [ "${#items[@]}" -gt 0 ] && arr=$(json_arr "${items[@]}") || arr="[]"
@@ -58,7 +62,7 @@ if [ "$JSON_OUT" = 1 ]; then
 fi
 
 printf "${BOLD}Handoffs (%d open / %d total)${RESET}\n" "$open" "$total"
-printf "${DIM}columns: status · id · spec · from → to${RESET}\n"
+printf "${DIM}columns: status · id · spec · from → to · run outcome${RESET}\n"
 if [ "$total" -eq 0 ]; then
     printf "  ${DIM}(none — this variant delegates without handoffs, or none exist yet)${RESET}\n"
     exit 0
@@ -73,8 +77,8 @@ for status in pending accepted completed rejected ""; do
             case "${sts[$i]}" in pending|accepted|completed|rejected) : ;; *) match=1 ;; esac
         fi
         if [ "$match" = 1 ]; then
-            printf "  [%-9s] %-14s %-12s %s → %s\n" \
-                "${sts[$i]:-?}" "${ids[$i]}" "${specs[$i]:-?}" "${froms[$i]:-?}" "${tos[$i]:-?}"
+            printf "  [%-9s] %-14s %-12s %s → %s%s\n" \
+                "${sts[$i]:-?}" "${ids[$i]}" "${specs[$i]:-?}" "${froms[$i]:-?}" "${tos[$i]:-?}" "${outs[$i]:+  · ${outs[$i]}}"
         fi
         i=$((i + 1))
     done

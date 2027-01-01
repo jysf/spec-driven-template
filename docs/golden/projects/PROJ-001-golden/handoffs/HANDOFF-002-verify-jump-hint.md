@@ -28,6 +28,20 @@ handback:
   completed_at: 2026-01-09
   notes: null
   synced_at: 2026-01-09
+run:
+  outcome: success
+  reason: null
+  tool: codex
+  session_id: verify-session
+  budget_usd: 5
+  base_sha: '0000000'
+  head_sha: '1111111'
+  started_at: 2026-01-09T10:00:00Z
+  ended_at: 2026-01-09T10:20:00Z
+  satisfaction: 0.75
+  merged_at: 2026-01-09T12:00:00Z
+  merge_sha: '2222222'
+  ci_minutes: 3
 ---
 
 # HANDOFF-002: Jump hint

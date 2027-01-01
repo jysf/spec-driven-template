@@ -70,6 +70,12 @@ spec:
     enabled: true
     tool: brag                        # brag | none | <other cli>
 
+  # Factory gates (template DEC-019). Off by default. When on, `just gate build`
+  # and `just gate ship` refuse work that isn't approved on main, funded by an
+  # approved value case, or verified by a session other than the one that built it.
+  factory:
+    enabled: false
+
   # Standard paths; do not change without also updating AGENTS.md.
   paths:
     agents_md: ./AGENTS.md

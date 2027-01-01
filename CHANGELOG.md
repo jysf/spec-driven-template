@@ -2,6 +2,22 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-31 — factory gates, spec approval and run records (v0.6.67)
+
+- **`just gate build|ship SPEC-NNN`** (new, DEC-019) is a check for work that runs
+  unattended. Build needs an approved, filled-in spec, acceptance tests already on
+  main, an approved value case and room in its budget. Ship needs approval by a
+  different session of this exact code, scored holdouts, and a cost and outcome for
+  every run. Approvals are read from main, so an agent can't approve itself.
+- **Off by default.** Set `spec.factory.enabled: true` to turn it on. Until then it
+  exits 2 and nothing else changes.
+- **`just approve SPEC-NNN`** refuses a spec that is still template text, or that
+  nothing independent would judge. Specs gain optional `approval`,
+  `acceptance_tests` and `holdout` fields.
+- **Handoffs gain a `run:` block** (DEC-018): outcome, session, commits, satisfaction
+  and CI minutes. One attempt is one handoff, so failed attempts keep their cost.
+  `validate` checks the outcome and score; `just dash handoffs` shows the outcome.
+
 ## 2026-12-31 — cost-audit checks every project; new-project (v0.6.66)
 
 - **`just cost-audit` audits every project.** It used to check only the active one,

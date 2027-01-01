@@ -68,6 +68,25 @@ handback:
   completed_at: null               # YYYY-MM-DD
   notes: null                      # if unusual; double-quote it — an unquoted " #" starts a YAML comment
   synced_at: null                  # stamped by `just handback-sync` — do not edit
+
+# ── THE RUN ─────────────────────────────────────────────────────────────────
+# What happened to this attempt (template DEC-018). Filled in by whoever ran the
+# agent, not by the agent. One attempt is one handoff: a retry gets a new one, so
+# a blocked attempt keeps its cost. Unknown is null, never 0.
+run:
+  outcome: null                    # success | flawed | blocked | manual
+  reason: null                     # budget | timeout | gate | protected-path | agent-error | checks | verify
+  tool: null                       # claude-code | codex | human
+  session_id: null                 # build and verify must differ for the ship gate
+  budget_usd: null
+  base_sha: null
+  head_sha: null                   # the commit this run produced, or the one it verified
+  started_at: null
+  ended_at: null
+  satisfaction: null               # verify: share of holdout scenarios satisfied, 0 to 1
+  merged_at: null
+  merge_sha: null
+  ci_minutes: null
 ---
 
 # HANDOFF-XXX: <Task Title — same as the spec's title>

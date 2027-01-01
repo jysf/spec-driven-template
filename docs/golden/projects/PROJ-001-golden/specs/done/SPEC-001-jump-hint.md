@@ -13,6 +13,13 @@ project:
   stage: STAGE-001
 repo:
   id: golden
+approval:
+  by: sam
+  at: 2026-01-07
+acceptance_tests: [tests/jump_hint_test.rs]
+holdout:
+  ref: SPEC-001
+  count: 4
 references:
   decisions: [DEC-001]
   constraints: []
