@@ -324,6 +324,28 @@ while IFS= read -r f; do
     fi
 done < <(find_all_values)
 
+# The run block (template DEC-018) feeds cost-per-outcome numbers, so a value
+# outside the set is an error, not an open vocabulary. Handoffs without one pass.
+VALID_RUN_OUTCOME=" success flawed blocked manual "
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    problems=""
+    ro=$(get_run_field "$f" outcome)
+    if is_set "$ro"; then
+        case "$VALID_RUN_OUTCOME" in *" $ro "*) : ;; *) problems="${problems} run.outcome(='${ro}')" ;; esac
+    fi
+    rs=$(get_run_field "$f" satisfaction)
+    if is_set "$rs"; then
+        printf '%s\n' "$rs" | awk '/^(0(\.[0-9]+)?|1(\.0+)?)$/ { ok = 1 } END { exit !ok }' \
+            || problems="${problems} run.satisfaction(='${rs}')"
+    fi
+    [ -n "$problems" ] || continue
+    name=$(basename "$f" .md)
+    off_names+=("$name"); off_problems+=("$problems"); off_kinds+=("handoff"); off_messages+=("")
+    [ "$JSON_OUT" = 1 ] || printf "  %-52s invalid/missing:%s\n" "$name" "$problems"
+    offenders=$((offenders + 1))
+done < <(find "${REPO_ROOT}/projects" -type f -path '*/handoffs/*' -name 'HANDOFF-*.md' 2>/dev/null | sort)
+
 # A link to a value case that isn't there. ADVISORY, like depends_on: the case
 # may be on another branch. The factory gate is where the link has to hold.
 while IFS= read -r f; do

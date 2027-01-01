@@ -4480,6 +4480,150 @@ cd "$SCRATCH/repo"
 rm -rf "$NP_SCRATCH"
 
 # ============================================================
+# Factory gates, spec approval and the run block (v0.6.67, DEC-018/019)
+# ============================================================
+FG_SCRATCH=$(mktemp -d 2>/dev/null || mktemp -d -t 'template-gate-test')
+cp -R "$TEMPLATE_ROOT" "$FG_SCRATCH/repo"
+rm -rf "$FG_SCRATCH/repo/.git"
+cd "$FG_SCRATCH/repo"
+just init claude-plus-agents >/dev/null 2>&1 || fail "gates: init failed"
+git init -q && git symbolic-ref HEAD refs/heads/main && git config user.email t@t && git config user.name owner
+fg_commit() { git add -A && git commit -qm "$1"; }
+fg_put() { bash -c 'source scripts/_lib.sh; upsert_frontmatter_scalar "$1" "$2" "$3"' _ "$1" "$2" "$3"; }
+fg_refuses() {   # LABEL WANT GATE-ARGS...: must exit 1, saying WANT
+    local label="$1" want="$2" out rc=0; shift 2
+    out=$(./scripts/gate.sh "$@" 2>&1) || rc=$?
+    [ "$rc" = 1 ] || fail "${label}: exit ${rc}, wanted 1: ${out}"
+    case "$out" in *"$want"*) pass "$label" ;; *) fail "${label}: wrong reason: ${out}" ;; esac
+}
+fg_opens() { local label="$1" out; shift; if out=$(./scripts/gate.sh "$@" 2>&1); then pass "$label"; else fail "${label}: ${out}"; fi; }
+
+just new-value "Bet" "People want it" >/dev/null
+FG_V=$(ls value/VALUE-001-*.md)
+for kv in "value.owner=o" "value.beneficiary=players" "metric.name=plays" "metric.source=log" "metric.target=10" "metric.decide_by=2099-01-01" "budget.cap_usd=20"; do fg_put "$FG_V" "${kv%%=*}" "${kv#*=}"; done
+sed_inplace_portable 's|^kill_criteria: \[\]|kill_criteria:|; s|^# - "fewer than.*|  - "nobody plays"|' "$FG_V"
+just approve VALUE-001 >/dev/null || fail "gates: value approval failed"
+just new-project "Game" VALUE-001 >/dev/null
+just new-stage "One" PROJ-001 >/dev/null 2>&1; just new-spec "Jump" STAGE-001 >/dev/null 2>&1
+FG_S=$(ls projects/PROJ-001-game/specs/SPEC-001-jump.md)
+mkdir -p tests src; echo 'assert jump' > tests/jump.txt; echo v1 > src/game.txt
+fg_commit base
+
+fg_rc=0; fg_out=$(./scripts/gate.sh build SPEC-001 2>&1) || fg_rc=$?
+assert_eq "$fg_rc" 2 "gates that are off exit 2, so nothing mistakes that for a pass"
+assert_cmd_fails "approve refuses a spec that is still template text" just approve SPEC-001
+sed_inplace_portable '/^  factory:/,/enabled:/s/enabled: false/enabled: true/' .repo-context.yaml
+assert_eq "$(bash -c 'source scripts/_lib.sh; get_factory_enabled')" true "the factory switch is read from .repo-context.yaml"
+
+# Write the spec, keeping its front matter.
+awk '/^---$/ { n++ } { print } n == 2 { exit }' "$FG_S" > "$FG_S.tmp"
+cat >> "$FG_S.tmp" <<'SPEC'
+
+# SPEC-001: Jump
+
+## Context
+
+Players can't jump.
+
+## Goal
+
+The player jumps.
+
+## Acceptance Criteria
+
+- [ ] Space makes the player jump
+
+## Failing Tests
+
+- tests/jump.txt: a jump leaves the ground
+SPEC
+mv "$FG_S.tmp" "$FG_S"
+if fg_out=$(just approve SPEC-001 2>&1); then fail "approved a spec nothing judges"; fi
+case "$fg_out" in *"acceptance_tests or holdout.count"*) pass "approve refuses a spec with nothing independent to judge it" ;; *) fail "approve: wrong reason: ${fg_out}" ;; esac
+sed_inplace_portable 's|^acceptance_tests: \[\]|acceptance_tests: [tests/jump.txt]|' "$FG_S"
+fg_put "$FG_S" holdout.count 4
+fg_commit written
+fg_refuses "build gate refuses a spec nobody approved" "no approval on main" build SPEC-001
+git switch -qc forged; just approve SPEC-001 >/dev/null || fail "approve refused a complete spec: $(just approve SPEC-001 2>&1)"; fg_commit forged
+fg_refuses "an approval written on a branch does not count" "no approval on main" build SPEC-001
+git switch -q main && git merge -q forged && git switch -qc work
+fg_opens "build gate opens for approved, funded work" build SPEC-001 --budget 5
+fg_refuses "build gate refuses a run that would pass the cap" "of \$20" build SPEC-001 --budget 21
+just add-cost VALUE-001 ci 18 >/dev/null 2>&1
+fg_refuses "CI cost already spent counts against the cap" "within budget" build SPEC-001 --budget 5
+git checkout -q -- value
+
+sed_inplace_portable 's/Space makes the player jump/The game starts/' "$FG_S"
+fg_refuses "a builder can't rewrite its acceptance criteria" "changed here: Acceptance Criteria" build SPEC-001
+git checkout -q -- projects
+sed_inplace_portable 's/- \[ \] Space/- [x] Space/' "$FG_S"
+fg_opens "ticking a criterion is not a change" build SPEC-001
+git checkout -q -- projects
+fg_put "$FG_S" holdout.count 0
+fg_refuses "a builder can't drop the holdouts" "holdout count" build SPEC-001
+git checkout -q -- projects
+echo 'assert true' > tests/jump.txt
+fg_refuses "a builder can't edit its acceptance test" "tests/jump.txt differs" build SPEC-001
+git checkout -q -- tests
+sed_inplace_portable '/^  factory:/,/enabled:/s/enabled: true/enabled: false/' .repo-context.yaml
+fg_opens "a branch can't switch the gates off (still checked)" build SPEC-001
+echo 'assert true' > tests/jump.txt
+fg_refuses "a branch can't switch the gates off (still refuses)" "tests/jump.txt differs" build SPEC-001
+git checkout -q -- tests .repo-context.yaml
+
+# Ship: build, verify, and every way the evidence can be wrong.
+fg_refuses "ship gate refuses unverified work" "no verify handoff" ship SPEC-001
+echo v2 > src/game.txt; fg_commit built; FG_SHA=$(git rev-parse HEAD)
+just new-handoff SPEC-001 build >/dev/null 2>&1; just new-handoff SPEC-001 verify >/dev/null 2>&1
+FG_B=$(ls projects/PROJ-001-game/handoffs/HANDOFF-001-*.md); FG_H=$(ls projects/PROJ-001-game/handoffs/HANDOFF-002-*.md)
+for h in "$FG_B" "$FG_H"; do
+    for kv in handback.status=completed handback.agent=a handback.basis=estimate handback.tokens_total=50000 handback.estimated_usd=1.00 run.outcome=success "run.head_sha='${FG_SHA}'"; do fg_put "$h" "${kv%%=*}" "${kv#*=}"; done
+done
+fg_put "$FG_B" run.session_id s-build; fg_put "$FG_H" run.session_id s-verify
+fg_put "$FG_H" handback.verdict approved; fg_put "$FG_H" run.satisfaction 0.75
+fg_put "$FG_S" task.cycle verify
+fg_refuses "ship gate needs the cost recorded" "cost recorded" ship SPEC-001
+just handback-sync SPEC-001 >/dev/null 2>&1 || fail "gates: handback-sync failed: $(just handback-sync SPEC-001 2>&1)"
+fg_opens "ship gate opens for work another session verified" ship SPEC-001
+fg_commit records
+fg_opens "committing the records doesn't undo the verify" ship SPEC-001
+fg_try() {   # LABEL WANT FILE KEY VALUE: one wrong fact, then put it back
+    fg_put "$3" "$4" "$5"; fg_refuses "$1" "$2" ship SPEC-001; git checkout -q -- projects
+}
+fg_try "the builder can't verify itself" "also verified it" "$FG_H" run.session_id s-build
+fg_try "an unknown session doesn't count as a different one" "session_id is missing" "$FG_H" run.session_id null
+fg_try "a punch-list is not an approval" "says 'punch-list'" "$FG_H" handback.verdict punch-list
+fg_try "holdouts must be scored" "run.satisfaction" "$FG_H" run.satisfaction null
+fg_try "a run without an outcome is refused" "HANDOFF-001" "$FG_B" run.outcome null
+fg_try "the verified commit must be known" "run.head_sha is missing" "$FG_H" run.head_sha null
+echo v3 > src/game.txt
+fg_refuses "code changed after verify is refused" "changed since it was verified: src/game.txt" ship SPEC-001
+git checkout -q -- src; echo sneaky > src/new.txt
+fg_refuses "a new file nobody verified is refused" "src/new.txt" ship SPEC-001
+rm src/new.txt
+if [ "$HAVE_PY3" = 1 ]; then
+    fg_out=$(just gate ship SPEC-001 --json)
+    printf '%s' "$fg_out" | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; assert d["open"] is True and d["approved_ref"]=="main" and all(c["ok"] for c in d["checks"])' \
+        && pass "gate --json reports each check" || fail "gate --json: ${fg_out}"
+    fg_out=$(just dash handoffs --json)
+    printf '%s' "$fg_out" | python3 -c 'import json,sys; s=sys.stdin.read(); json.loads(s); assert "\"run.outcome\":\"success\"" in s.replace(": ",":") and "0.75" in s' \
+        && pass "dash handoffs reads the run block" || fail "dash handoffs --json: ${fg_out}"
+fi
+fg_put "$FG_B" run.outcome great
+if fg_out=$(just validate 2>&1); then fail "validate accepted run.outcome: great"; fi
+case "$fg_out" in *"run.outcome(='great')"*) pass "validate rejects an unknown run outcome" ;; *) fail "validate: wrong reason: ${fg_out}" ;; esac
+git checkout -q -- projects
+
+# A remote's main outranks a local one, which an agent could move.
+git init -q --bare "$FG_SCRATCH/origin.git"; git remote add origin "$FG_SCRATCH/origin.git"
+git push -q origin main && git fetch -q origin
+git branch -qf main work
+fg_out=$(./scripts/gate.sh build SPEC-001 2>&1 || true)
+case "$fg_out" in *"origin/main"*) pass "approvals come from origin/main when there is a remote" ;; *) fail "gate read another ref: ${fg_out}" ;; esac
+cd "$SCRATCH/repo"
+rm -rf "$FG_SCRATCH"
+
+# ============================================================
 # Done
 # ============================================================
 echo ""

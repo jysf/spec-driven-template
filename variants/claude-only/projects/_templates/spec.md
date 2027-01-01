@@ -40,6 +40,18 @@ agents:
   implementer: __IMPLEMENTER_MODEL__  # tier_map.build; the build agent updates it with the real model
   created_at: __TODAY__
 
+# Who agreed this is worth building as written. Set by `just approve SPEC-XXX`;
+# it counts once it is on main. Only the factory gates read it (template DEC-019).
+approval:
+  by: null
+  at: null
+
+# What judges the build. The builder may not change these.
+acceptance_tests: []               # test files already on main, e.g. [tests/login_test.rs]
+holdout:                           # scenarios kept OUTSIDE this repo, out of the builder's sight
+  ref: null                        # where to find them; never their text
+  count: 0
+
 references:
   decisions: []
   constraints: []

@@ -147,10 +147,10 @@ handback-sync SPEC_ID *FLAGS:
 new-value TITLE HYPOTHESIS="":
     @./scripts/value.sh new {{quote(TITLE)}} {{quote(HYPOTHESIS)}}
 
-# Approve a value case. Refuses one that couldn't be judged later (no metric,
-# target, decide-by date, budget cap or kill criterion). The approval counts once
-# it is on main, so the pull request review is the real gate.
-# Usage: just approve VALUE-NNN ["name"]
+# Approve a value case or a spec. Refuses a case that couldn't be judged later (no
+# metric, target, decide-by date, budget cap or kill criterion) and a spec that is
+# still template text. The approval counts once it is on main, so the pull request
+# review is the real gate. Usage: just approve VALUE-NNN|SPEC-NNN ["name"]
 approve ID BY="":
     @./scripts/value.sh approve {{quote(ID)}} {{quote(BY)}}
 
@@ -315,6 +315,13 @@ id-audit *FLAGS:
 # job runs; also surfaced in `just status` and `just report-weekly`.
 cost-audit *FLAGS:
     @./scripts/cost-audit.sh {{FLAGS}}
+# The factory gates (template DEC-019): may this spec be built, or shipped? Opt in
+# with spec.factory.enabled in .repo-context.yaml. Approvals are read from main,
+# never from your branch. Exits 1 when refused, 2 when the gates are off.
+# Usage: just gate build|ship SPEC-NNN [--budget USD] [--ref REF] [--json]
+gate *ARGS:
+    @./scripts/gate.sh {{ARGS}}
+
 # Validate that every spec's front-matter carries the required structural
 # fields with valid values (the schema contract; template DEC-001 §1 /
 # docs/schema-reference.md). Exits non-zero on any violation — gate-style,

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# scripts/value.sh — value cases (template DEC-017): the writes behind
+# scripts/value.sh — value cases (template DEC-017), and approvals of specs
+# (template DEC-019): the writes behind
 # `just new-value`, `approve`, `measure`, `add-cost` and `decide`.
 # Reading is `just dash value` (value-view.sh).
 #
@@ -52,7 +53,22 @@ new)
     ;;
 
 approve)
-    USAGE="just approve VALUE-NNN [\"name\"]"
+    USAGE="just approve VALUE-NNN|SPEC-NNN [\"name\"]"
+    # A spec's approval (template DEC-019) is the same act on another file.
+    case "${1:-}" in SPEC-[0-9]*)
+        FILE=$(find_spec "$1")
+        [ -n "$FILE" ] || die "Spec not found: $1"
+        ! is_set "$(field approval by)" || die "$1 is already approved by $(field approval by). If it changed, set approval.by back to null and approve it again."
+        gaps=$(spec_gaps "$FILE")
+        [ -z "$gaps" ] || die "$1 can't be approved yet. Still empty or template text: ${gaps}"
+        by=$(who "${2:-}")
+        set_text approval by "$by"
+        upsert_frontmatter_scalar "$FILE" approval.at "$(today)"
+        [ "$(field approval by)" = "$by" ] || die "$1 has no approval: block to fill in (it predates v0.6.67). Add 'approval:' to its front matter."
+        success "Approved $1 (by ${by})"
+        echo "It counts once it is merged to main."
+        exit 0 ;;
+    esac
     load "${1:-}"
     [ "$STATUS" = draft ] || die "$1 is '${STATUS}', not a draft. An approval is not re-stamped; set value.status back to draft if the case has changed."
     gaps=$(value_gaps "$FILE")

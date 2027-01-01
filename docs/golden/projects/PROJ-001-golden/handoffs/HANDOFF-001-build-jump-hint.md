@@ -28,6 +28,20 @@ handback:
   completed_at: 2026-01-08
   notes: null
   synced_at: 2026-01-08
+run:
+  outcome: success
+  reason: null
+  tool: claude-code
+  session_id: build-session
+  budget_usd: 5
+  base_sha: '0000000'
+  head_sha: '1111111'
+  started_at: 2026-01-08T10:00:00Z
+  ended_at: 2026-01-08T10:20:00Z
+  satisfaction: null
+  merged_at: 2026-01-09T12:00:00Z
+  merge_sha: '2222222'
+  ci_minutes: 3
 ---
 
 # HANDOFF-001: Jump hint

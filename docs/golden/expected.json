@@ -6,5 +6,8 @@
   "spent_usd_parts": { "specs": 2.00, "stage_orchestration": 0.50, "spikes": 0.25, "other_costs": 4.50 },
   "spent_minutes": 90,
   "specs": { "shipped": 1, "in_flight": 1 },
+  "runs": { "success": 2 },
+  "satisfaction": { "HANDOFF-002": 0.75 },
+  "ci_minutes": 6,
   "uncosted_specs": ["SPEC-002"]
 }

@@ -426,6 +426,22 @@ brief or spike names it in `value_case:`.
 **Approving and deciding are the owner's calls.** An agent may draft a case or
 propose a decision in a pull request; it never approves its own.
 
+### The factory gates (template DEC-019)
+
+Off unless `.repo-context.yaml` sets `spec.factory.enabled: true`. The cycle tags
+stay advisory; these are separate checks a runner or CI calls.
+
+- `just gate build SPEC-NNN --budget 5`: the spec is approved and filled in, its
+  acceptance tests are already on main, its project's value case is approved, and
+  the run fits what is left of the budget.
+- `just gate ship SPEC-NNN`: a different session verified this exact code and
+  approved it, nobody changed the spec or its tests since approval, and every
+  run has an outcome and a cost.
+
+**Approvals are read from `main`, never from your branch.** If a gate refuses, fix
+the cause or ask the owner. Never edit an approval, an acceptance test or the
+gate to get through.
+
 ---
 
 ## 9. Instruction Timeline

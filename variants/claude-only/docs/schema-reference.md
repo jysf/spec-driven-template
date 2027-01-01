@@ -27,6 +27,7 @@ metadata.repo: { id ✅, name ◦, purpose ◦, url ◦ }
 metadata.business: { criticality ◦ enum{critical,high,medium,low}, owner ◦, contacts[] ◦ }
 spec.stack: { language, runtime, framework, database, hosting }  ◦
 spec.agent: { default_model ◦, tier_map{design,build,verify} ◦ }              # template DEC-005
+spec.factory: { enabled ◦ bool }                                              # template DEC-019
 spec.cost:  { metering_source ◦ enum{subagent_tokens,api_usage,manual,none}, rate_per_mtok ◦, currency ◦ }  # template DEC-005
 ```
 
@@ -164,6 +165,9 @@ task: { id ✅, type ✅ enum{epic,story,task,bug,chore,release}, cycle ✅ enum
 project: { id ✅, stage ✅ }            repo.id ✅
 agents: { architect ◦, implementer ◦, created_at ◦ }
 references: { decisions[] ◦, constraints[] ◦, related_specs[] ◦ }
+approval: { by ◦, at ◦ }                # `just approve SPEC-NNN`; counts once it is on main
+acceptance_tests[] ◦                    # test files the builder may not change
+holdout: { ref ◦, count ◦ }             # scenarios kept outside the repo; never their text
 depends_on[] ◦   # blocking: specs that must SHIP first (feeds `just ready`)
 claimed_by ◦     # fan-out lease: who holds this spec now; null = free
 value_link ◦
@@ -350,7 +354,17 @@ N=3 or it stays a preference.
 handoff: { id ✅, from_agent ✅, to_agent ✅, from_role ◦, to_role ◦, created_at ✅,
            status ✅ enum{pending,accepted,completed,rejected} }
 task.spec_id ✅   project: { id ✅, stage ✅ }   repo.id ✅
+run: { outcome ◦ enum{success,flawed,blocked,manual}, reason ◦ set{budget,timeout,gate,protected-path,agent-error,checks,verify},
+       tool ◦, session_id ◦, budget_usd ◦, base_sha ◦, head_sha ◦, started_at ◦, ended_at ◦,
+       satisfaction ◦ 0.0–1.0, merged_at ◦, merge_sha ◦, ci_minutes ◦ }        # template DEC-018
 ```
+
+**A run is a handoff, and one attempt is one handoff.** `handback:` says what the
+agent reports; `run:` says what happened to the attempt. A retry gets a new
+handoff, so the cost of a blocked attempt is kept. `success` means it merged after
+verify approved it, `flawed` that it failed checks or verify or was reverted,
+`blocked` that nothing usable came out, `manual` that a person finished it.
+`just dash handoffs` shows the outcome and the ship gate reads the rest.
 
 ---
 

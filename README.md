@@ -97,7 +97,8 @@ Run `just --list` to see everything. The main ones:
 | `just new-stage "title" PROJ-NNN` | Scaffold a new stage in the active (or named) project |
 | `just new-patch "title"` | Scaffold a patch — the lightweight fix lane (collapsed patch→verify→ship, keeps independent verify + DEC) |
 | `just new-value "title" ["hypothesis"]` | Scaffold a value case (`value/VALUE-NNN-*.md`): why something is worth building, with one metric, a target, a budget cap and kill criteria. Link it from a brief or spike with `value_case:` |
-| `just approve VALUE-NNN` | Approve a value case; refuses one that couldn't be judged later. Counts once merged to main |
+| `just approve VALUE-NNN\|SPEC-NNN` | Approve a value case or a spec; refuses a case that couldn't be judged later and a spec that is still template text. Counts once merged to main |
+| `just gate build\|ship SPEC-NNN [--budget USD] [--ref REF] [--json]` | The factory gates, off unless `spec.factory.enabled: true`: may this spec be built, or shipped? Approvals are read from main, never from the branch. Exits 1 when refused, 2 when the gates are off |
 | `just measure VALUE-NNN 42 ["source"] [DATE]` | Record a measurement of the case's metric |
 | `just add-cost VALUE-NNN ci 12.40 ["note"] [DATE]` | Record a cost no agent session reports: `ci`, `infra`, `subscription`, `service`, `other`, or your time as `time 90m`. Warns when the cap is passed |
 | `just decide VALUE-NNN double-down\|iterate\|kill "why"` | Decide and close a value case |

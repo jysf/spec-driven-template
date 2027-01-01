@@ -649,6 +649,9 @@ get_handoff_field() { _get_fm_block_scalar "$1" handoff "$2"; }
 # into a spec when build+verify run on agents the orchestrator can't meter.
 get_handback_field() { _get_fm_block_scalar "$1" handback "$2"; }
 
+# A handoff's `run.<key>` — what happened when it ran (template DEC-018).
+get_run_field() { _get_fm_block_scalar "$1" run "$2"; }
+
 # A spike's `spike.<key>` front-matter scalar (question / mode / timebox /
 # outcome / landed_at). Empty if absent.
 get_spike_field() { _get_fm_block_scalar "$1" spike "$2"; }
@@ -788,6 +791,67 @@ is_date() {
         [0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]) return 0 ;;
         *) return 1 ;;
     esac
+}
+
+# A spec by id, shipped ones included (find_spec skips done/).
+find_spec_any() {
+    find "${REPO_ROOT}/projects" -type f -name "${1}-*.md" -not -name '*-timeline.md' \
+        -not -path '*/prompts/*' -not -path '*/_templates/*' 2>/dev/null | sort | sed -n 1p
+}
+# The project folder a spec file sits in, from specs/ or specs/done/.
+spec_project_dir() { printf '%s' "${1%/specs/*}"; }
+
+# The text under `## <Heading>`, blank lines dropped.
+md_section() {
+    awk -v h="## $2" '
+        /^---$/ && fm < 2 { fm++; next }
+        $0 == h { on = 1; next }
+        /^## / || /^---$/ { on = 0 }
+        on && NF { print }' "$1"
+}
+
+# A top-level front-matter list of plain strings, one per line, inline or block.
+fm_string_list() {
+    fm_list_lines "$1" "$2" | awk '
+        function put(v) { sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+#.*$/, "", v)
+            sub(/[[:space:]]+$/, "", v); gsub(/^["\047]|["\047]$/, "", v); if (v != "") print v }
+        { sub(/^[[:space:]]*-[[:space:]]+/, "") }
+        /^\[/ { gsub(/^\[|\][[:space:]]*$/, ""); n = split($0, a, ","); for (i = 1; i <= n; i++) put(a[i]); next }
+        { put($0) }'
+}
+
+# What is still unwritten in a spec, comma-separated. Empty = filled in.
+# It compares each section with the template the spec came from, so there is no
+# list of placeholder phrases to keep up to date. A section needs a line of its
+# own; the two a builder is judged on must also have no template bullet left.
+# A release spec ships with its checklist, so only its scope is checked.
+spec_gaps() {
+    local f="$1" dir="${REPO_ROOT}/projects/_templates" t s out="" got
+    if [ "$(get_spec_type "$f")" = release ]; then
+        t="$dir/release-spec.md"; set -- "Release Scope"
+    else
+        t="$dir/spec.md"; set -- "Context" "Goal" "Acceptance Criteria" "Failing Tests"
+    fi
+    [ -f "$t" ] || { printf 'the template %s is missing' "${t#"$REPO_ROOT"/}"; return 0; }
+    for s in "$@"; do
+        got=$({ md_section "$t" "$s" | sed 's/^/T/'; md_section "$f" "$s" | sed 's/^/S/'; } | awk '
+            { k = substr($0, 1, 1); l = substr($0, 2)
+              gsub(/SPEC-[0-9X]+/, "SPEC-", l); gsub(/STAGE-[0-9X]+/, "STAGE-", l); gsub(/PROJ-[0-9X]+/, "PROJ-", l) }
+            k == "T" { tpl[l] = 1; next }
+            l in tpl { if (l ~ /^[[:space:]]*- /) left = 1; next }
+            { own = 1 }
+            END { print (own ? "own" : "none") (left ? " left" : "") }')
+        case "$s:$got" in
+            *:none*) out="${out}, ${s}" ;;
+            "Acceptance Criteria:own left"|"Failing Tests:own left") out="${out}, ${s} (template lines left in)" ;;
+        esac
+    done
+    # Something the builder can't edit has to judge the work.
+    if [ -z "$(fm_string_list "$f" acceptance_tests)" ]; then
+        got=$(_get_fm_block_scalar "$f" holdout count)
+        is_number "$got" && [ "$got" != 0 ] || out="${out}, acceptance_tests or holdout.count"
+    fi
+    printf '%s' "${out#, }"
 }
 
 # Find the timeline file paired with a spec. Returns empty if none.
@@ -1004,6 +1068,15 @@ get_metering_source() {
         in_spec && in_cost && /^    metering_source:/ { print $2; exit }
     ' "$ctx")
     echo "${v:-subagent_tokens}"
+}
+
+# `true` when .repo-context.yaml sets spec.factory.enabled: true (template DEC-019).
+get_factory_enabled() {
+    [ -f "${REPO_ROOT}/.repo-context.yaml" ] || return 0
+    awk '
+        /^[a-zA-Z]/ { s = ($0 ~ /^spec:/); f = 0; next }
+        s && /^  [a-zA-Z]/ { f = ($0 ~ /^  factory:/); next }
+        f && /^    enabled:/ { print $2; exit }' "${REPO_ROOT}/.repo-context.yaml"
 }
 
 # The default agent model from .repo-context.yaml (spec.agent.default_model),
