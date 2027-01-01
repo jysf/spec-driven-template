@@ -31,6 +31,11 @@ shipped_at: null
 # expected in an abandonment.
 closed_reason: null
 
+# OPTIONAL: the value case this project serves (value/VALUE-NNN-*.md, template
+# DEC-017). Its spend counts against that case's budget. The link is stored only
+# here; `just dash value` derives the rest.
+value_case: null
+
 # Business value. Testable claim, not marketing copy.
 # "Users will love it" is not a thesis; "reducing month-2 churn by
 # making activation faster" is. Leave null only if genuinely unknown.

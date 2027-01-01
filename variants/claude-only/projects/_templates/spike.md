@@ -47,6 +47,8 @@ project:
 repo:
   id: __REPO_ID__
 
+value_case: null                   # OPTIONAL: VALUE-NNN, when this spike tests a value case
+
 agents:
   explorer: __IMPLEMENTER_MODEL__  # who ran the spike (tier_map.build; template DEC-005)
   created_at: __TODAY__

@@ -36,6 +36,33 @@ Claude-Code workflow. `just cost-audit` honors `spec.cost.metering_source`:
 `none` disables the gate (no token source on the platform); anything else keeps
 it enforced. See `docs/porting.md`.
 
+## `value/VALUE-*.md` — a value case (template DEC-017)
+
+Why something is worth building, and later what it was worth. Optional: a repo
+with no `value/` folder is unaffected.
+
+```
+value: { id ✅, status ✅ enum{draft,approved,measuring,closed}, owner, beneficiary, hypothesis }
+approval: { by, at }                    # written by `just approve`; counts once it is on main
+metric: { name, unit ◦, baseline ◦, target, direction ✅ enum{up,down}, source, decide_by }
+budget: { cap_usd, cap_hours ◦ }        # everything spent counts, CI and subscriptions included
+kill_criteria[]                         # at least one
+evidence[] ◦: { at, supports enum{yes,no,mixed}, ref, finding }
+measurements[] ◦: { at, value, source }                  # appended by `just measure`
+other_costs[] ◦: { at, kind, usd | minutes, note }       # appended by `just add-cost`
+decision: { outcome enum{double-down,iterate,kill}, by, at, why }   # written by `just decide`
+repo.id ✅   created_at ✅
+```
+
+Fields with no mark may be null in a draft and are required from `approved` on.
+`kind` is a `set{ci,infra,subscription,service,time,other}`.
+
+**Links point up and are stored once**, as `value_case: VALUE-NNN` on a project
+brief or a spike. **Totals are never stored:** `just dash value` adds the recorded
+cost of the linked projects and spikes to `other_costs`. Unknown is `null`, never
+`0`. One metric decides a case; closing it is final, and iterating means a new
+case with its own budget.
+
 ## `projects/PROJ-*/brief.md` — a project
 
 ```
@@ -45,6 +72,7 @@ created_at ✅   shipped_at ◦
 value: { thesis ◦, beneficiaries[] ◦, success_signals[] ◦, risks_to_thesis[] ◦ }
 value_realized: { thesis_held ◦ set{yes,partly,no,too-early}, signals_observed[] ◦, evidence ◦, notes ◦ }
 closed_reason ◦ set{shipped,abandoned,superseded,parked}
+value_case ◦ VALUE-NNN                  # template DEC-017
 roadmap[] ◦: { item ✅, kind ◦ set{framed,planned,pillar,goal}, horizon ◦ set{now,next,later}, resume_when ◦, target ◦ }
 ```
 

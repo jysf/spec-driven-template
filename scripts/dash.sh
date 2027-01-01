@@ -18,6 +18,7 @@
 #   just dash signals    the typed feedback ledger (what's queued / un-adopted)
 #   just dash patches    the patch lane by cycle (template DEC-003)
 #   just dash spikes     the spike lane by cycle (template DEC-012) — repo-level
+#   just dash value      value cases: metric, spend against cap, decision (template DEC-017)
 #   just dash defects    where defects are caught (ship Q4) — the escape distribution
 #   just dash context    which kind of context problem build/verify reported (CAFE word)
 #   just dash constraints repo-level rules by severity (guidance/constraints.yaml)
@@ -40,6 +41,7 @@ case "$lens" in
     signals)     shift; exec "${SCRIPT_DIR}/signals-view.sh" "$@" ;;
     patches)     shift; exec "${SCRIPT_DIR}/patches-view.sh" "$@" ;;
     spikes)      shift; exec "${SCRIPT_DIR}/spikes-view.sh" "$@" ;;
+    value)       shift; exec "${SCRIPT_DIR}/value-view.sh" "$@" ;;
     defects)     shift; exec "${SCRIPT_DIR}/defects-view.sh" "$@" ;;
     context)     shift; exec "${SCRIPT_DIR}/context-view.sh" "$@" ;;
     constraints) shift; exec "${SCRIPT_DIR}/constraints-view.sh" "$@" ;;
@@ -57,6 +59,7 @@ just dash [lens] [--json]
   signals     the typed feedback ledger (guidance/signals.yaml) — what's queued / un-adopted
   patches     the patch lane by cycle (patch|verify|ship), template DEC-003
   spikes      the spike lane by cycle (spike|land), template DEC-012 — repo-level, flags un-landed
+  value       value cases: metric against target, spend against cap, decision (template DEC-017)
   defects     defect-escape distribution from ship Reflection Q4 (all projects; --active to scope)
   context     context-problem kind from the build reflection: clarity | actionability | fidelity
   constraints repo-level rules from guidance/constraints.yaml, by severity
@@ -65,7 +68,7 @@ just dash [lens] [--json]
 EOF
         exit 0 ;;
     ""|--json) : ;;  # no lens → stitched dashboard (human or, with --json, JSON)
-    *)      die "Unknown lens: '$lens' (use: now | next | future | ledger | decisions | questions | signals | patches | spikes | defects | context | constraints | handoffs | help, or no arg for the dashboard)" ;;
+    *)      die "Unknown lens: '$lens' (use: now | next | future | ledger | decisions | questions | signals | patches | spikes | value | defects | context | constraints | handoffs | help, or no arg for the dashboard)" ;;
 esac
 
 if ! has_projects; then

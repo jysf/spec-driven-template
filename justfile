@@ -136,6 +136,36 @@ handback-cost HANDOFF_ID SESSION *FLAGS:
 handback-sync SPEC_ID *FLAGS:
     @./scripts/handback-sync.sh "{{SPEC_ID}}" {{FLAGS}}
 
+# Scaffold a value case (template DEC-017): why something is worth building, and
+# later what it was worth. Lives at the repo root. Link it from a project brief
+# or spike with `value_case: VALUE-NNN`. Usage: just new-value "title" ["hypothesis"]
+new-value TITLE HYPOTHESIS="":
+    @./scripts/value.sh new {{quote(TITLE)}} {{quote(HYPOTHESIS)}}
+
+# Approve a value case. Refuses one that couldn't be judged later (no metric,
+# target, decide-by date, budget cap or kill criterion). The approval counts once
+# it is on main, so the pull request review is the real gate.
+# Usage: just approve VALUE-NNN ["name"]
+approve ID BY="":
+    @./scripts/value.sh approve {{quote(ID)}} {{quote(BY)}}
+
+# Record a measurement of a value case's metric.
+# Usage: just measure VALUE-NNN 42 ["source"] [YYYY-MM-DD]
+measure ID VALUE SOURCE="" AT="":
+    @./scripts/value.sh measure {{quote(ID)}} {{quote(VALUE)}} {{quote(SOURCE)}} {{quote(AT)}}
+
+# Record a cost no agent session reports: CI, hosting, a subscription, your time.
+# AMOUNT is dollars (12.40) or minutes of time (90m).
+# KIND: ci | infra | subscription | service | time | other
+# Usage: just add-cost VALUE-NNN ci 12.40 ["note"] [YYYY-MM-DD]
+add-cost ID KIND AMOUNT NOTE="" AT="":
+    @./scripts/value.sh add-cost {{quote(ID)}} {{quote(KIND)}} {{quote(AMOUNT)}} {{quote(NOTE)}} {{quote(AT)}}
+
+# Decide a value case and close it: double-down, iterate or kill.
+# Usage: just decide VALUE-NNN iterate "why"
+decide ID OUTCOME WHY:
+    @./scripts/value.sh decide {{quote(ID)}} {{quote(OUTCOME)}} {{quote(WHY)}}
+
 # Scaffold a spike (the bounded-exploration lane, template DEC-012): the phase BEFORE you
 # know the shape. spike -> land; no verify (nothing to verify against). Lives at
 # the repo root — a spike may precede any project.

@@ -410,6 +410,22 @@ question, a timebox, and — on a spike at `cycle: land` — a real `spike.outco
 `spikes/done/`. `just cost-audit` does **not** gate spikes (cost is advisory).
 A project exploring before it frames anything can set `project.activity: spike`.
 
+### Value cases (why it is worth building — template DEC-017)
+
+Optional. `value/VALUE-NNN-<slug>.md` holds one bet: a hypothesis, one metric
+with a target and a decide-by date, a budget cap and kill criteria. A project
+brief or spike names it in `value_case:`.
+
+- `just new-value "title"` → fill it in → `just approve VALUE-NNN`, which
+  refuses a case nobody could judge later.
+- `just measure` and `just add-cost` append what happened. CI, hosting and
+  subscriptions count against the cap as much as model spend does.
+- `just decide VALUE-NNN double-down|iterate|kill "why"` closes it.
+- `just dash value` shows metric against target and spend against cap.
+
+**Approving and deciding are the owner's calls.** An agent may draft a case or
+propose a decision in a pull request; it never approves its own.
+
 ---
 
 ## 9. Instruction Timeline

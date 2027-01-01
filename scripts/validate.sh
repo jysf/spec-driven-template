@@ -7,7 +7,7 @@
 # any violation — the CI gate contract (template DEC-001 §2, exit 1).
 #
 # Two scopes, on purpose:
-#   * Required-KEYS check — specs, patches, spikes. Schema-specific, so it stays
+#   * Required-KEYS check — specs, patches, spikes, value cases. Schema-specific, so it stays
 #     scoped to the lanes whose schema it knows.
 #   * Front-matter PARSE check (v0.6.41) — every *.md under projects/ and the
 #     decisions dir, handoffs included. It only asks whether the front matter
@@ -287,6 +287,52 @@ while IFS= read -r f; do
     fi
 done < <(find_all_spikes)
 
+# Value cases (template DEC-017). A draft may be as empty as it likes. An
+# approved one must still be judgeable, and a closed one must say what was
+# decided: those are the two things the file exists for.
+VALID_VALUE_STATUS=" draft approved measuring closed "
+VALID_DECISION=" double-down iterate kill "
+value_notes=""
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    name=$(basename "$f" .md)
+    problems=""
+    is_set "$(_get_fm_block_scalar "$f" value id)" || problems="${problems} value.id"
+    [ -n "$(fm_scalar "$f" repo id)" ]             || problems="${problems} repo.id"
+    vs=$(_get_fm_block_scalar "$f" value status)
+    case "$VALID_VALUE_STATUS" in *" $vs "*) : ;; *) problems="${problems} value.status(='${vs:-∅}')" ;; esac
+    vd=$(_get_fm_block_scalar "$f" metric direction)
+    case " up down " in *" $vd "*) : ;; *) problems="${problems} metric.direction(='${vd:-∅}')" ;; esac
+    vo=$(_get_fm_block_scalar "$f" decision outcome)
+    if is_set "$vo"; then
+        case "$VALID_DECISION" in *" $vo "*) : ;; *) problems="${problems} decision.outcome(='${vo}')" ;; esac
+    fi
+    case "$vs" in
+        approved|measuring|closed)
+            for g in $(value_gaps "$f"); do problems="${problems} ${g}"; done
+            is_set "$(_get_fm_block_scalar "$f" approval by)" || problems="${problems} approval.by"
+            is_set "$(_get_fm_block_scalar "$f" approval at)" || problems="${problems} approval.at" ;;
+    esac
+    if [ "$vs" = closed ]; then
+        is_set "$vo" || problems="${problems} decision.outcome"
+    fi
+    checked=$((checked + 1))
+    if [ -n "$problems" ]; then
+        off_names+=("$name"); off_problems+=("$problems"); off_kinds+=("value"); off_messages+=("")
+        [ "$JSON_OUT" = 1 ] || printf "  %-52s invalid/missing:%s\n" "$name" "$problems"
+        offenders=$((offenders + 1))
+    fi
+done < <(find_all_values)
+
+# A link to a value case that isn't there. ADVISORY, like depends_on: the case
+# may be on another branch. The factory gate is where the link has to hold.
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    vc=$(get_fm_scalar "$f" value_case)
+    [ -n "$vc" ] || continue
+    [ -n "$(find_value "$vc")" ] || value_notes="${value_notes}    ${f#"$REPO_ROOT"/}: value_case '${vc}' (no such value case here)"$'\n'
+done < <({ find "${REPO_ROOT}/projects" -maxdepth 2 -name brief.md 2>/dev/null; find_all_spikes; } | sort)
+
 # ── Front-matter PARSE check ────────────────────────────────────────────────
 # Runs the parser to a temp file with its exit code captured — NOT in a
 # `done < <(…)` loop, which hides a crash from `set -e` and would report green.
@@ -297,7 +343,7 @@ PARSER=$(fm_parser)
 parse_targets=()
 while IFS= read -r f; do
     [ -n "$f" ] && parse_targets+=("$f")
-done < <(find "${REPO_ROOT}/projects" "$(decisions_dir)" -type f -name '*.md' 2>/dev/null | sort)
+done < <({ find "${REPO_ROOT}/projects" "$(decisions_dir)" -type f -name '*.md' 2>/dev/null || true; find_all_values; } | sort)
 if [ "${#parse_targets[@]}" -gt 0 ]; then
     parse_report="$(mktemp)"
     set +e
@@ -408,6 +454,11 @@ if [ -n "$depends_notes" ]; then
     printf '%s' "$depends_notes"
 fi
 
+if [ -n "$value_notes" ]; then
+    warn "validate: value_case names a value case that doesn't exist here (advisory):"
+    printf '%s' "$value_notes"
+fi
+
 # Advisory: no YAML parser, so the parse check was the weaker bash heuristic.
 if [ "$PARSER" = bash ]; then
     warn "validate: front matter was checked with the bash heuristic (no ruby on PATH, or FM_PARSER=bash), which catches unclosed quotes and tab indentation only. Install ruby for a real parse."
@@ -415,6 +466,6 @@ fi
 
 if [ "$offenders" -gt 0 ]; then
     echo ""
-    die "validate: ${offenders} artifact(s) failed front-matter validation: ${checked} checked for required keys (specs + patches + spikes), ${parsed} parsed (${PARSER}) under projects/ + decisions/. See template DEC-001 §1 / docs/schema-reference.md."
+    die "validate: ${offenders} artifact(s) failed front-matter validation: ${checked} checked for required keys (specs + patches + spikes + value cases), ${parsed} parsed (${PARSER}) under projects/ + decisions/ + value/. See template DEC-001 §1 / docs/schema-reference.md."
 fi
-success "validate: ${checked} artifact(s) (specs + patches + spikes) have valid required front-matter; ${parsed} artifact(s) under projects/ + decisions/ parse (${PARSER})."
+success "validate: ${checked} artifact(s) (specs + patches + spikes + value cases) have valid required front-matter; ${parsed} artifact(s) under projects/ + decisions/ + value/ parse (${PARSER})."
