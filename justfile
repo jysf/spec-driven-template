@@ -72,6 +72,11 @@ new-release-spec TITLE STAGE_ID PROJECT_ID="":
 frame-stage STAGE_ID *ARGS:
     @./scripts/frame-stage.sh "{{STAGE_ID}}" {{ARGS}}
 
+# Scaffold a new project: its folders and a brief. VALUE-NNN links the value case
+# it serves. Usage: just new-project "short title" [VALUE-NNN]
+new-project TITLE VALUE_ID="":
+    @./scripts/new-project.sh {{quote(TITLE)}} {{quote(VALUE_ID)}}
+
 # Scaffold a new stage. Usage: just new-stage "short title" [PROJ-NNN]
 new-stage TITLE PROJECT_ID="":
     @./scripts/new-stage.sh "{{TITLE}}" "{{PROJECT_ID}}"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # scripts/cost-audit.sh — the mechanical backstop for the Cost Tracking
 # Discipline (AGENTS.md §4). Fails if any SHIPPED spec is missing real
-# build/verify cost data (a positive `tokens_total` on those cycles).
+# build/verify cost data (a positive `tokens_total` on those cycles), in any
+# project.
 #
 # Why this exists: documentation alone tells agents to record cost, and
 # documentation alone is skippable — cost tracking silently goes empty
@@ -48,56 +49,46 @@ if ! has_projects; then
     success "cost-audit: no projects yet — nothing shipped, nothing to audit."
     exit 0
 fi
-project=$(get_active_project)
-project_dir="${REPO_ROOT}/projects/${project}"
-
+# Every project, not just the active one: a spec shipped without cost in another
+# project used to leave this gate (and CI) green.
 offenders=0
+n_projects=0
 warnings=()
-off_names=(); off_missing=()
-while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    case "$f" in *-timeline.md) continue ;; esac
-    name=$(basename "$f" .md)
-    # "shipped" = archived under done/, or front-matter cycle == ship.
-    shipped=0
-    case "$f" in
-        */specs/done/*) shipped=1 ;;
-        *) if [ "$(get_spec_cycle "$f")" = "ship" ]; then shipped=1; fi ;;
-    esac
-    [ "$shipped" = "1" ] || continue
-    if is_grandfathered_cost "$name"; then continue; fi
-    missing=$(spec_missing_cost_cycles "$f")
-    if [ -n "$missing" ]; then
-        off_names+=("$name"); off_missing+=("$missing")
-        [ "$JSON_OUT" = 1 ] || printf "  %-58s missing cost on: %s\n" "$name" "$missing"
-        offenders=$((offenders + 1))
-    fi
-    imp=$(spec_implausible_cost_cycles "$f")
-    [ -n "$imp" ] && warnings+=("${name}: ${imp}")
-done < <(find_all_specs "$project_dir")
+off_names=(); off_missing=(); off_projects=()
 
-# Patches (template DEC-003) are gated the same way, but their metered cycles are
-# `patch verify` (a patch has no separate build cycle).
-while IFS= read -r f; do
-    [ -n "$f" ] || continue
-    case "$f" in *-timeline.md) continue ;; esac
+# audit FILE PROJECT CYCLES... — record a shipped artifact that lacks real cost.
+# "shipped" = archived under done/, or front-matter cycle == ship.
+audit() {
+    local f="$1" proj="$2" name missing imp; shift 2
+    case "$f" in *-timeline.md) return 0 ;; esac
     name=$(basename "$f" .md)
-    shipped=0
     case "$f" in
-        */patches/done/*) shipped=1 ;;
-        *) if [ "$(get_spec_cycle "$f")" = "ship" ]; then shipped=1; fi ;;
+        */done/*) : ;;
+        *) [ "$(get_spec_cycle "$f")" = "ship" ] || return 0 ;;
     esac
-    [ "$shipped" = "1" ] || continue
-    if is_grandfathered_cost "$name"; then continue; fi
-    missing=$(spec_missing_cost_cycles "$f" patch verify)
+    if is_grandfathered_cost "$name"; then return 0; fi
+    missing=$(spec_missing_cost_cycles "$f" "$@")
     if [ -n "$missing" ]; then
-        off_names+=("$name"); off_missing+=("$missing")
-        [ "$JSON_OUT" = 1 ] || printf "  %-58s missing cost on: %s\n" "$name" "$missing"
+        off_names+=("$name"); off_missing+=("$missing"); off_projects+=("$proj")
+        [ "$JSON_OUT" = 1 ] || printf "  %-9s %-58s missing cost on: %s\n" "$proj" "$name" "$missing"
         offenders=$((offenders + 1))
     fi
-    imp=$(spec_implausible_cost_cycles "$f" patch verify)
-    [ -n "$imp" ] && warnings+=("${name}: ${imp}")
-done < <(find_all_patches "$project_dir")
+    imp=$(spec_implausible_cost_cycles "$f" "$@")
+    [ -z "$imp" ] || warnings+=("${name}: ${imp}")
+}
+
+while IFS= read -r project_dir; do
+    n_projects=$((n_projects + 1))
+    proj=$(basename "$project_dir" | awk -F- '{ print $1 "-" $2 }')
+    while IFS= read -r f; do
+        [ -z "$f" ] || audit "$f" "$proj" build verify
+    done < <(find_all_specs "$project_dir")
+    # Patches (template DEC-003) are gated the same way, but their metered
+    # cycles are `patch verify` (a patch has no separate build cycle).
+    while IFS= read -r f; do
+        [ -z "$f" ] || audit "$f" "$proj" patch verify
+    done < <(find_all_patches "$project_dir")
+done < <(find "${REPO_ROOT}/projects" -maxdepth 1 -type d -name 'PROJ-*' | sort)
 
 # Machine-readable findings (template DEC-001 §2) — which artifact is missing which
 # metered cycle, so an agent can fix it rather than screen-scrape.
@@ -107,7 +98,7 @@ if [ "$JSON_OUT" = 1 ]; then
     while [ "$i" -lt "${#off_names[@]}" ]; do
         parts=(); for c in ${off_missing[$i]}; do parts+=("$(json_qs "$c")"); done
         [ "${#parts[@]}" -gt 0 ] && marr=$(json_arr "${parts[@]}") || marr="[]"
-        items+=("$(json_obj artifact "$(json_qs "${off_names[$i]}")" missing_cost "$marr")")
+        items+=("$(json_obj artifact "$(json_qs "${off_names[$i]}")" project "$(json_qs "${off_projects[$i]}")" missing_cost "$marr")")
         i=$((i + 1))
     done
     [ "${#items[@]}" -gt 0 ] && arr=$(json_arr "${items[@]}") || arr="[]"
@@ -138,4 +129,4 @@ if [ "$offenders" -gt 0 ]; then
     echo ""
     die "cost-audit: ${offenders} shipped spec(s)/patch(es) missing metered-cycle cost. Record tokens_total per AGENTS.md §4 / docs/cost-tracking.md."
 fi
-success "cost-audit: all shipped specs and patches have their metered-cycle cost recorded."
+success "cost-audit: all shipped specs and patches in ${n_projects} project(s) have their metered-cycle cost recorded."

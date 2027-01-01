@@ -168,7 +168,7 @@ Your task:
    - What stages do you anticipate? (3-5 typical)
    - Dependencies on prior projects?
 
-3. Create the project directory:
+3. Create the project with `just new-project "title"`, which makes:
    projects/PROJ-NNN-<slug>/
      ├── brief.md
      ├── stages/

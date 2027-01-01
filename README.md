@@ -93,6 +93,7 @@ Run `just --list` to see everything. The main ones:
 | `just dash` | The project dashboard — one read view, many lenses: `dash now`/`next`/`future`/`ledger` (= status/backlog/roadmap/specs-by-stage), plus `dash decisions`/`questions`/`signals`/`patches`/`spikes`/`value`/`defects`/`context`/`constraints`/`handoffs`; no arg stitches an overview with governance flags. Add `--json` to any of them |
 | `just status` | Current state: active project, stage, specs by cycle, stale items |
 | `just new-spec "title" STAGE-NNN` | Scaffold a new spec with next available ID |
+| `just new-project "title" [VALUE-NNN]` | Scaffold a project: its folders and a brief, linked to a value case if you name one |
 | `just new-stage "title" PROJ-NNN` | Scaffold a new stage in the active (or named) project |
 | `just new-patch "title"` | Scaffold a patch — the lightweight fix lane (collapsed patch→verify→ship, keeps independent verify + DEC) |
 | `just new-value "title" ["hypothesis"]` | Scaffold a value case (`value/VALUE-NNN-*.md`): why something is worth building, with one metric, a target, a budget cap and kill criteria. Link it from a brief or spike with `value_case:` |
@@ -115,7 +116,7 @@ Run `just --list` to see everything. The main ones:
 | `just decisions-audit` | Lint `DEC-*` files + warn on scope conflicts; `--changed` flags decisions governing pending edits |
 | `just decisions-index` | Regenerate `decisions/INDEX.md` (id · title · confidence · status · project · supersedes); `--check` fails if stale, `--json` for the typed surface |
 | `just id-audit` | Fail if one artifact id (SPEC/STAGE/PATCH/SPIKE/HANDOFF/DEC) is used by two different artifacts across this checkout, other worktrees and local branches; collisions already renumbered are listed but pass; `--json` |
-| `just cost-audit` | Fail if any shipped spec is missing real build/verify cost (`tokens_total`); same check the CI `cost-data` job runs |
+| `just cost-audit` | Fail if any shipped spec, in any project, is missing real build/verify cost (`tokens_total`); same check the CI `cost-data` job runs |
 | `just validate` | Fail if any spec's front-matter is missing required structural fields or has invalid enums, or if any front matter under `projects/` or `decisions/` does not parse as YAML (ruby when installed, else a weaker bash check; the schema gate, see `docs/schema-reference.md`) |
 | `just template-update <instance>` | Maintainers, from the template repo: update an instance's template-managed files (scripts, justfile, templates, reference docs, the template DECs in `docs/decisions/`) to this version — unedited files replaced, edited ones three-way merged, conflicts never written (drafts saved elsewhere; `--take PATH` after review). Files it doesn't write but the template changed (AGENTS.md, `.gitignore`, `docs/PLAYBOOK.md`, …) are listed with the diff to review. Dry run by default; `--apply`, `--base X.Y.Z`, `--json` |
 | `just template-version` | Print the spec-driven template version (the version your repo was scaffolded from); `--json` for machine-readable |

@@ -37,8 +37,8 @@ Then describe the app once in `.repo-context.yaml`, and skim
 
 ## Start a project, a stage, a spec
 
-A **project** is a brief. Copy `projects/_templates/project-brief.md`
-into `projects/PROJ-NNN-<slug>/brief.md` and fill in the value thesis
+A **project** is a brief. `just new-project "title"` creates
+`projects/PROJ-NNN-<slug>/brief.md` and its folders; fill in the value thesis
 (see `GETTING_STARTED.md` and Prompt 1a in `FIRST_SESSION_PROMPTS.md`).
 
 A **stage** and a **spec** are scaffolded for you, with IDs and
