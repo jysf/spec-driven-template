@@ -4442,6 +4442,44 @@ cd "$SCRATCH/repo"
 rm -rf "$VC_SCRATCH"
 
 # ============================================================
+# new-project, and cost-audit across projects (v0.6.66)
+# ============================================================
+NP_SCRATCH=$(mktemp -d 2>/dev/null || mktemp -d -t 'template-project-test')
+cp -R "$TEMPLATE_ROOT" "$NP_SCRATCH/repo"
+rm -rf "$NP_SCRATCH/repo/.git"
+cd "$NP_SCRATCH/repo"
+just init claude-plus-agents >/dev/null 2>&1 || fail "new-project: init failed"
+git init -q && git config user.email t@t && git config user.name t
+just new-value "Bet" >/dev/null
+assert_cmd_fails "new-project refuses a value case that doesn't exist" just new-project "Nope" VALUE-404
+just new-project 'First & "only" wave' VALUE-001 >/dev/null || fail "new-project failed"
+NP1=projects/PROJ-001-first-only-wave
+assert_contains "$NP1/brief.md" '^# PROJ-001: First & "only" wave$' "new-project writes the title as given"
+assert_contains "$NP1/brief.md" '^value_case: VALUE-001$' "new-project links the value case"
+assert_contains "$NP1/brief.md" "^created_at: $(date +%Y-%m-%d)\$" "new-project dates the brief"
+if grep -q 'PROJ-XXX\|__[A-Z_]*__' "$NP1/brief.md"; then fail "new-project left a placeholder"; else pass "new-project fills every placeholder"; fi
+if [ -d "$NP1/handoffs" ] && [ -d "$NP1/specs/done" ] && [ -d "$NP1/stages" ]; then pass "new-project makes the project's folders"; else fail "new-project folders missing: $(ls "$NP1")"; fi
+git add -A && git commit -qm one && git switch -qc wave2 && just new-project "Second" >/dev/null && git add -A && git commit -qm two && git switch -q -
+just new-project "Third" >/dev/null
+assert_file "projects/PROJ-003-third/brief.md"
+
+# PROJ-001 is active and clean; the spec without cost shipped in PROJ-003.
+sed_inplace_portable 's/^  status: proposed/  status: active/' "$NP1/brief.md"
+just new-stage "Late" PROJ-003 >/dev/null 2>&1; just new-spec "Uncosted" STAGE-001 PROJ-003 >/dev/null 2>&1
+mv projects/PROJ-003-third/specs/SPEC-001-uncosted.md projects/PROJ-003-third/specs/done/
+assert_eq "$(bash -c 'source scripts/_lib.sh; get_active_project')" "PROJ-001-first-only-wave" "the active project is the clean one"
+if np_out=$(just cost-audit 2>&1); then fail "cost-audit passed with an uncosted spec in another project: ${np_out}"; fi
+case "$np_out" in *"PROJ-003"*"SPEC-001-uncosted"*) pass "cost-audit fails on an uncosted spec outside the active project, and names it" ;; *) fail "cost-audit failed for another reason: ${np_out}" ;; esac
+if [ "$HAVE_PY3" = 1 ]; then
+    np_json=$(just cost-audit --json || true)
+    printf '%s' "$np_json" | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; assert d["offenders"]==1 and d["violations"][0]["project"]=="PROJ-003"' \
+        && pass "cost-audit --json names the project" || fail "cost-audit --json: ${np_json}"
+fi
+COST_AUDIT_GRANDFATHERED=SPEC-001 just cost-audit >/dev/null 2>&1 && pass "grandfathering still works across projects" || fail "grandfathering broke"
+cd "$SCRATCH/repo"
+rm -rf "$NP_SCRATCH"
+
+# ============================================================
 # Done
 # ============================================================
 echo ""

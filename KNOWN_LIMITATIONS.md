@@ -3,18 +3,6 @@
 Things the hardening pass on 2026-04-20 explicitly left unfixed. Each
 has a reason — none of these is a surprise bug.
 
-## No `just new-project` command
-
-Creating `PROJ-002`, `PROJ-003`, etc. requires manually creating the
-directory and copying `projects/_templates/project-brief.md` into
-`projects/PROJ-NNN-<slug>/brief.md`. In practice Claude does this
-during the PROJECT BRIEF step (see `GETTING_STARTED.md`), so the gap
-rarely shows up in the documented flow.
-
-If you add this command later, give it the same shape as `new-stage`:
-accept a title, next-id a PROJ ID, copy the template, substitute
-`PROJ-XXX` and `__TODAY__`.
-
 ## Stage-backlog editing is partly automated
 
 As of v0.5.19, `archive-spec` **does** perform the mechanical, low-risk part of

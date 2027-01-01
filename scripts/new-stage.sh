@@ -35,7 +35,7 @@ if [ ! -f "$TEMPLATE" ]; then
 fi
 
 # A hand-created project (copied from project-brief.md) may not have a stages/
-# dir yet; create it so scaffolding works without a separate new-project step.
+# dir yet; create it so scaffolding works for a project made without `just new-project`.
 mkdir -p "${PROJECT_DIR}/stages"
 cp "$TEMPLATE" "$STAGE_FILE"
 

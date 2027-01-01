@@ -2,6 +2,17 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-31 — cost-audit checks every project; new-project (v0.6.66)
+
+- **`just cost-audit` audits every project.** It used to check only the active one,
+  so a spec shipped without cost in another project left the gate, and CI, green.
+  Findings name their project (`violations[].project` in `--json`).
+- **This can turn a green repo red** if an older project shipped without cost. Record
+  the cost, or list the ids in `COST_AUDIT_GRANDFATHERED` if it can't be recovered.
+- **`just new-project "title" [VALUE-NNN]`** (new) creates the project's folders and
+  brief, with an id that is free across branches and worktrees. It was the one
+  artifact you had to scaffold by hand.
+
 ## 2026-12-31 — value cases: why it is worth building, and what it was worth (v0.6.65)
 
 - **Value cases** (new, DEC-017) live in `value/VALUE-NNN-*.md`: a hypothesis, one

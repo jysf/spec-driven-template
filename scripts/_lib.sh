@@ -158,7 +158,7 @@ EOF
                 | sort | sed -n 1p)
     fi
     if [ -z "$first" ]; then
-        die "No projects found in ./projects/. Create one by copying projects/_templates/project-brief.md into projects/PROJ-NNN-<slug>/brief.md (see GETTING_STARTED.md)."
+        die "No projects found in ./projects/. Create one: just new-project \"title\" (see GETTING_STARTED.md, step 3)."
     fi
     basename "$first"
 }
@@ -170,7 +170,7 @@ EOF
 has_projects() {
     [ -n "$(find "${REPO_ROOT}/projects" -maxdepth 1 -type d -name 'PROJ-*' 2>/dev/null | sed -n 1p)" ]
 }
-NO_PROJECTS_HINT="No projects yet. Create the first: copy projects/_templates/project-brief.md to projects/PROJ-001-<slug>/brief.md (GETTING_STARTED.md, step 3)."
+NO_PROJECTS_HINT="No projects yet. Create the first: just new-project \"title\" (GETTING_STARTED.md, step 3)."
 
 # Resolve a project id/name to its directory, deterministically.
 #   $1 = optional PROJ-NNN, a full dir name, or empty (→ active project).
@@ -301,6 +301,22 @@ next_id() {
             "${YELLOW}⚠${RESET}" "$prefix" "$max" "$src" "$prefix" $((max + 1)) >&2
     fi
     printf "%s-%03d" "$prefix" $((max + 1))
+}
+
+# The next free PROJ id. A project is a folder rather than a PROJ-*.md file, so
+# next_id can't see it; this looks in the same places (this checkout, other
+# worktrees, local and remote-tracking refs).
+next_project_id() {
+    local worktrees w
+    worktrees=$(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' || true)
+    {
+        printf '%s\n%s\n' "$REPO_ROOT" "$worktrees" | while IFS= read -r w; do
+            [ -n "$w" ] && [ -d "$w/projects" ] || continue
+            find "$w/projects" -maxdepth 1 -type d -name 'PROJ-[0-9]*' 2>/dev/null | sed 's|.*/||'
+        done
+        git -C "$REPO_ROOT" log --branches --remotes --not HEAD --no-renames --diff-filter=A \
+            --name-only --format= -- projects 2>/dev/null | sed -n 's|^projects/\(PROJ-[0-9][^/]*\)/.*|\1|p' || true
+    } | awk -F- '$2 + 0 > m { m = $2 + 0 } END { printf "PROJ-%03d", m + 1 }'
 }
 
 # Slugify a string. "Foo Bar Baz" -> "foo-bar-baz"
