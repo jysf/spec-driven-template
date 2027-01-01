@@ -1,0 +1,8 @@
+apiVersion: contextcore.io/v2
+kind: RepoContext
+metadata:
+  repo:
+    id: golden
+spec:
+  cost:
+    metering_source: subagent_tokens

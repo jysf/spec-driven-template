@@ -44,7 +44,7 @@ for a in "$@"; do
     esac
 done
 
-PREFIXES="SPEC STAGE PATCH SPIKE HANDOFF DEC"
+PREFIXES="SPEC STAGE PATCH SPIKE HANDOFF VALUE DEC"
 ROOT=$(_checkout_root)
 
 n_worktrees=$(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | grep -c '^worktree ' || true)

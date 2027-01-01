@@ -1,0 +1,10 @@
+{
+  "value_case": "VALUE-001",
+  "latest_measurement": 41,
+  "target_met": false,
+  "spent_usd": 7.25,
+  "spent_usd_parts": { "specs": 2.00, "stage_orchestration": 0.50, "spikes": 0.25, "other_costs": 4.50 },
+  "spent_minutes": 90,
+  "specs": { "shipped": 1, "in_flight": 1 },
+  "uncosted_specs": ["SPEC-002"]
+}

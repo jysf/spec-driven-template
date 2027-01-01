@@ -2,6 +2,23 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-31 — value cases: why it is worth building, and what it was worth (v0.6.65)
+
+- **Value cases** (new, DEC-017) live in `value/VALUE-NNN-*.md`: a hypothesis, one
+  metric with a target and decide-by date, a budget cap and kill criteria. A
+  project brief or spike names its case in `value_case:`. Optional: a repo with no
+  `value/` folder is unaffected.
+- **`just new-value`, `approve`, `measure`, `add-cost`, `decide`.** `approve` refuses
+  a case nobody could judge later. `measure` refuses a draft, so the target is set
+  before the number is known. `double-down` needs a measurement.
+- **`just dash value`** shows the metric against its target and spend against its
+  cap. Spend is the recorded cost of linked projects and spikes plus `add-cost`
+  entries (CI, hosting, subscriptions). Your time is kept apart, in minutes.
+- **`validate`** fails an approved case that can't be judged, or a closed one with no
+  decision, and warns about a `value_case` that doesn't exist.
+- **`docs/golden/`** is one small example of every artifact with hand-worked totals.
+  The suite checks this template's readers against it. `init` removes it.
+
 ## 2026-12-31 — handback-cost reads Claude Code's session total; cache-read rates fixed (v0.6.64)
 
 - **`just handback-cost HANDOFF-NNN <session-id>`** (new) fills a handback's

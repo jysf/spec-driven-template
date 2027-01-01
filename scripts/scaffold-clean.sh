@@ -45,7 +45,7 @@ source "${SCRIPT_DIR}/_lib.sh"
 TEMPLATE_DOCS="PROJECTS.md CONTRIBUTING.md KNOWN_LIMITATIONS.md MIGRATION_TO_REPORTS_AND_COSTS.md .github/workflows/selftest.yml"
 
 # Maintainer content below the root: directories and single files.
-TEMPLATE_DIRS="docs/blog docs/sessions docs/talks docs/harvests"
+TEMPLATE_DIRS="docs/blog docs/sessions docs/talks docs/harvests docs/golden"
 TEMPLATE_FILES="docs/ROADMAP.md .github/TEMPLATE_README.md"
 
 removed=""

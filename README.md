@@ -90,11 +90,16 @@ Run `just --list` to see everything. The main ones:
 | Command | What it does |
 |---|---|
 | `just init [variant]` | One-time: choose variant (asks and confirms, or pass `claude-plus-agents`; `claude-only` is deprecated), scaffold the repo |
-| `just dash` | The project dashboard — one read view, many lenses: `dash now`/`next`/`future`/`ledger` (= status/backlog/roadmap/specs-by-stage), plus `dash decisions`/`questions`/`signals`/`patches`/`spikes`/`defects`/`context`/`constraints`/`handoffs`; no arg stitches an overview with governance flags. Add `--json` to any of them |
+| `just dash` | The project dashboard — one read view, many lenses: `dash now`/`next`/`future`/`ledger` (= status/backlog/roadmap/specs-by-stage), plus `dash decisions`/`questions`/`signals`/`patches`/`spikes`/`value`/`defects`/`context`/`constraints`/`handoffs`; no arg stitches an overview with governance flags. Add `--json` to any of them |
 | `just status` | Current state: active project, stage, specs by cycle, stale items |
 | `just new-spec "title" STAGE-NNN` | Scaffold a new spec with next available ID |
 | `just new-stage "title" PROJ-NNN` | Scaffold a new stage in the active (or named) project |
 | `just new-patch "title"` | Scaffold a patch — the lightweight fix lane (collapsed patch→verify→ship, keeps independent verify + DEC) |
+| `just new-value "title" ["hypothesis"]` | Scaffold a value case (`value/VALUE-NNN-*.md`): why something is worth building, with one metric, a target, a budget cap and kill criteria. Link it from a brief or spike with `value_case:` |
+| `just approve VALUE-NNN` | Approve a value case; refuses one that couldn't be judged later. Counts once merged to main |
+| `just measure VALUE-NNN 42 ["source"] [DATE]` | Record a measurement of the case's metric |
+| `just add-cost VALUE-NNN ci 12.40 ["note"] [DATE]` | Record a cost no agent session reports: `ci`, `infra`, `subscription`, `service`, `other`, or your time as `time 90m`. Warns when the cap is passed |
+| `just decide VALUE-NNN double-down\|iterate\|kill "why"` | Decide and close a value case |
 | `just new-spike "question" [TIMEBOX] [MODE]` | Scaffold a spike — the bounded-exploration lane (collapsed spike→land, no verify). `MODE=build` is a vibe-coding session. Lives at the repo root; may precede any project |
 | `just new-handoff SPEC-NNN build\|verify [--to <agent>]` | Scaffold a delegation handoff (claude-plus-agents) — one per delegated cycle; `to_agent` from `tier_map.<cycle>`, or `--to` for this one handoff |
 | `just handback-cost HANDOFF-NNN <session-id>` | Fill a handoff's cost fields from the total Claude Code recorded for the session that ran the cycle (`basis: cost-state`). Run it after the session ends; refuses a live or resumed session, or one already on another handoff |

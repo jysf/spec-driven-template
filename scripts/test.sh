@@ -4339,6 +4339,109 @@ cd "$SCRATCH/repo"
 rm -rf "$PA_SCRATCH"
 
 # ============================================================
+# Value cases (v0.6.65, DEC-017)
+# ============================================================
+# In its own claude-plus-agents scaffold, with git, so nothing above leaks in.
+VC_SCRATCH=$(mktemp -d 2>/dev/null || mktemp -d -t 'template-value-test')
+cp -R "$TEMPLATE_ROOT" "$VC_SCRATCH/repo"
+rm -rf "$VC_SCRATCH/repo/.git"
+cd "$VC_SCRATCH/repo"
+just init claude-plus-agents >/dev/null 2>&1 || fail "value cases: init failed"
+assert_no_file "docs/golden"
+git init -q && git config user.email t@t && git config user.name "Sam O'Neil"
+
+vc_set() {   # FILE KEY VALUE: replace the first `  KEY: null` line
+    awk -v k="$2" -v v="$3" '!d && $0 ~ ("^  " k ": null") { print "  " k ": " v; d = 1; next } { print }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+vc_refuses() {   # LABEL WANT COMMAND...: must fail, saying WANT
+    local label="$1" want="$2" out; shift 2
+    if out=$("$@" 2>&1); then fail "${label}: accepted: ${out}"; fi
+    case "$out" in *"$want"*) pass "$label" ;; *) fail "${label}: wrong reason: ${out}" ;; esac
+}
+vc_json() {   # LABEL PYTHON-EXPRESSION over v (the first value case)
+    [ "$HAVE_PY3" = 1 ] || return 0
+    local out; out=$(just dash value --json)
+    printf '%s' "$out" | python3 -c "import json,sys; v=json.load(sys.stdin)['data']['values'][0]; sys.exit(0 if ($2) else 1)" \
+        && pass "$1" || fail "$1: $out"
+}
+
+case "$(just dash value)" in *"none"*) pass "dash value on a repo with no value case says so" ;; *) fail "dash value with no case: $(just dash value)" ;; esac
+just new-value 'Sell "pro" | maybe' 'If it costs $5 & ships, 10% buy' >/dev/null || fail "new-value failed"
+VC=$(ls value/VALUE-001-*.md)
+assert_contains "$VC" '^# VALUE-001: Sell "pro" \| maybe$' "new-value keeps a title with quotes and a pipe"
+assert_contains "$VC" '^  hypothesis: "If it costs \$5 & ships, 10% buy"$' "new-value quotes the hypothesis"
+if grep -q '__[A-Z_]*__\|VALUE-XXX' "$VC"; then fail "new-value left a placeholder"; else pass "new-value fills every placeholder"; fi
+just validate >/dev/null 2>&1 && pass "validate accepts an empty draft" || fail "validate rejected a draft: $(just validate 2>&1)"
+
+vc_refuses "approve refuses a case nobody could judge" "metric.target" just approve VALUE-001
+vc_refuses "measure refuses a draft (target first, number second)" "Approve it first" just measure VALUE-001 5
+vc_refuses "decide refuses a case that was never approved" "never approved" just decide VALUE-001 kill "no"
+vc_set "$VC" owner sam; vc_set "$VC" beneficiary players
+vc_set "$VC" name "paid conversions"; vc_set "$VC" source "store export"
+vc_set "$VC" target 10; vc_set "$VC" decide_by 2020-01-01; vc_set "$VC" cap_usd 20
+vc_refuses "approve still refuses with no kill criterion" "Fill in: kill_criteria" just approve VALUE-001
+sed_inplace_portable 's|^kill_criteria: \[\]|kill_criteria:|; s|^# - "fewer than.*|  - "no sale in a month"|' "$VC"
+just approve VALUE-001 >/dev/null || fail "approve refused a complete case: $(just approve VALUE-001 2>&1)"
+assert_eq "$(bash -c 'source scripts/_lib.sh; _get_fm_block_scalar "$1" approval by' _ "$VC")" "Sam O'Neil" "approve records who approved"
+vc_refuses "approve does not re-stamp an approval" "not a draft" just approve VALUE-001
+
+# The reader: spend comes from the linked work plus other_costs, CI included.
+vc_json "an unmetered case has unknown spend, not zero" "v['spent_usd'] is None and v['metric.latest'] is None"
+mkdir -p projects/PROJ-001-shop/specs
+sed -e 's/PROJ-XXX/PROJ-001/; s/__REPO_ID__/t/; s/^value_case: null/value_case: VALUE-001/' projects/_templates/project-brief.md > projects/PROJ-001-shop/brief.md
+just new-stage "Checkout" PROJ-001 >/dev/null 2>&1; just new-spec "Buy button" STAGE-001 >/dev/null 2>&1
+VC_SPEC=$(ls projects/PROJ-001-shop/specs/SPEC-001-buy-button.md)
+sed_inplace_portable 's|^  sessions: \[\]|  sessions:\
+    - cycle: build\
+      estimated_usd: 12.50|' "$VC_SPEC"
+just add-cost VALUE-001 ci 4.25 'runs; "usd: 900" is a quote' >/dev/null || fail "add-cost failed"
+just add-cost VALUE-001 time 90m >/dev/null || fail "add-cost time failed"
+vc_json "spend adds linked specs and CI, and keeps time apart" "v['spent_usd'] == 16.75 and v['spent_minutes'] == 90 and v['projects'] == ['PROJ-001'] and not v['over_budget']"
+vc_refuses "add-cost refuses time given in dollars" "recorded in minutes" just add-cost VALUE-001 time 5
+vc_refuses "add-cost refuses an unknown kind" "usage:" just add-cost VALUE-001 snacks 5
+case "$(just add-cost VALUE-001 subscription 5)" in *"over its budget: \$21.75 spent of \$20"*) pass "add-cost warns when the cap is passed" ;; *) fail "add-cost did not warn over budget" ;; esac
+vc_json "the lens flags a case over budget and past its date" "v['over_budget'] and v['overdue']"
+
+vc_refuses "double-down needs a measurement" "no measurement" just decide VALUE-001 double-down "feels good"
+just measure VALUE-001 12 "export" 2026-02-02 >/dev/null || fail "measure failed"
+just measure VALUE-001 7 "older export" 2026-01-02 >/dev/null || fail "measure failed"
+vc_json "the latest measurement is the newest date, not the last line" "v['metric.latest'] == 12 and v['target_met'] and v['value.status'] == 'measuring'"
+# shellcheck disable=SC2016  # literal text on purpose
+just decide VALUE-001 iterate 'C:\new "tier" & more' >/dev/null || fail "decide failed"
+assert_eq "$(bash -c 'source scripts/_lib.sh; _get_fm_block_scalar "$1" decision why' _ "$VC")" 'C:\new "tier" & more' "decide keeps the reason exactly as written"
+vc_json "decide closes the case" "v['value.status'] == 'closed' and v['decision.outcome'] == 'iterate'"
+vc_refuses "a decided case is not decided twice" "already decided" just decide VALUE-001 kill "no"
+just validate >/dev/null 2>&1 && pass "a closed case parses and validates after every command" || fail "validate after decide: $(just validate 2>&1)"
+sed_inplace_portable 's/^  target: 10/  target: null/' "$VC"
+vc_refuses "validate fails a decided case with no target" "metric.target" just validate
+sed_inplace_portable 's/^  target: null/  target: 10/; ' "$VC"
+sed_inplace_portable 's/^value_case: VALUE-001/value_case: VALUE-404/' projects/PROJ-001-shop/brief.md
+vc_out=$(just validate 2>&1) || fail "a dangling value_case must not fail validate: ${vc_out}"
+case "$vc_out" in *"VALUE-404"*) pass "validate warns about a value_case that isn't there" ;; *) fail "no dangling value_case warning: ${vc_out}" ;; esac
+git add -A && git commit -qm x && git switch -qc other && just new-value "Second" >/dev/null && git add -A && git commit -qm y && git switch -q -
+just new-value "Third" >/dev/null 2>&1
+assert_file "value/VALUE-003-third.md"
+
+# The golden instance: known totals, read by this template's own commands.
+cp -R "$TEMPLATE_ROOT/docs/golden" "$VC_SCRATCH/golden"
+cd "$VC_SCRATCH/golden"
+for g in validate cost-audit decisions-audit; do
+    g_out=$("$TEMPLATE_ROOT/scripts/$g.sh" 2>&1) && pass "golden instance passes ${g}" || fail "golden instance fails ${g}: ${g_out}"
+done
+if [ "$HAVE_PY3" = 1 ]; then
+    g_out=$("$TEMPLATE_ROOT/scripts/value-view.sh" --json)
+    printf '%s' "$g_out" | python3 -c '
+import json, sys
+v = json.load(sys.stdin)["data"]["values"][0]; e = json.load(open("expected.json"))
+assert v["value.id"] == e["value_case"] and v["metric.latest"] == e["latest_measurement"]
+assert v["target_met"] is e["target_met"] and v["spent_minutes"] == e["spent_minutes"]
+assert v["spent_usd"] == e["spent_usd"] == sum(e["spent_usd_parts"].values())' \
+        && pass "golden instance: spend and measurement match the hand-worked totals" || fail "golden totals differ: ${g_out}"
+fi
+cd "$SCRATCH/repo"
+rm -rf "$VC_SCRATCH"
+
+# ============================================================
 # Done
 # ============================================================
 echo ""

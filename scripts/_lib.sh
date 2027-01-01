@@ -214,7 +214,7 @@ Pass the full directory name (e.g. ${pid}-<slug>) to disambiguate."
 _id_artifact_dirs() {
     local d
     d=$(decisions_dir)
-    printf 'projects %s\n' "${d#"$REPO_ROOT"/}"
+    printf 'projects value %s\n' "${d#"$REPO_ROOT"/}"
 }
 
 # This checkout's root as git spells it, so it compares equal to the paths
@@ -278,7 +278,7 @@ _id_number_column() {
         match(b, /^[0-9]+/); print (substr(b, 1, RLENGTH) + 0) "\t" $0 }'
 }
 
-# Return the next free id for a prefix (SPEC, STAGE, PATCH, SPIKE, HANDOFF):
+# Return the next free id for a prefix (SPEC, STAGE, PATCH, SPIKE, HANDOFF, VALUE):
 # one past the highest id in this checkout, any other worktree, or any local
 # ref. When the highest one is somewhere else, say so on stderr, so the jump
 # in numbering is explained rather than silent.
@@ -636,6 +636,143 @@ get_handback_field() { _get_fm_block_scalar "$1" handback "$2"; }
 # A spike's `spike.<key>` front-matter scalar (question / mode / timebox /
 # outcome / landed_at). Empty if absent.
 get_spike_field() { _get_fm_block_scalar "$1" spike "$2"; }
+
+# ── Value cases (template DEC-017) ───────────────────────────────────────────
+# value/VALUE-NNN-<slug>.md at the repo root. The link is stored once, on the
+# child (a brief's or spike's `value_case:`); everything here derives from it.
+find_all_values() {
+    [ -d "${REPO_ROOT}/value" ] || return 0
+    find "${REPO_ROOT}/value" -maxdepth 1 -type f -name 'VALUE-*.md' 2>/dev/null | sort
+}
+
+# Usage: find_value VALUE-001   (empty if there is none)
+find_value() {
+    [ -d "${REPO_ROOT}/value" ] || return 0
+    find "${REPO_ROOT}/value" -maxdepth 1 -type f -name "${1}-*.md" 2>/dev/null | sed -n 1p
+}
+
+# True for a front-matter value that says something.
+is_set() { [ -n "${1:-}" ] && [ "$1" != "null" ]; }
+
+# A TOP-LEVEL front-matter scalar (`value_case: VALUE-001`). Empty for null.
+get_fm_scalar() {
+    [ -f "$1" ] || return 0
+    awk -v k="$2" '
+        /^---$/ { if (f++) exit; next }
+        f && index($0, k ":") == 1 {
+            v = substr($0, length(k) + 2)
+            sub(/^[[:space:]]+/, "", v); sub(/(^|[[:space:]]+)#.*$/, "", v)
+            sub(/[[:space:]]+$/, "", v); gsub(/^"|"$/, "", v)
+            if (v != "null") print v
+            exit
+        }' "$1"
+}
+
+# The item lines of a top-level front-matter list, comments dropped. Items may be
+# one-line maps (what the commands write) or indented blocks (hand-written).
+fm_list_lines() {
+    awk -v k="$2" '
+        /^---$/ { if (f++) exit; next }
+        !f { next }
+        index($0, k ":") == 1 { on = 1; v = substr($0, length(k) + 2)
+            sub(/^[[:space:]]+/, "", v); sub(/(^|[[:space:]]+)#.*$/, "", v)
+            if (v ~ /^\[/ && v !~ /^\[[[:space:]]*\]/) print "- " v
+            next }
+        on && /^[[:space:]]*#/ { next }
+        on && /^[^[:space:]-]/ { exit }
+        on && NF { print }' "$1"
+}
+fm_list_count() { fm_list_lines "$1" "$2" | awk '/^ ? ?- / { n++ } END { print n + 0 }'; }
+
+# Double-quote free text as a YAML scalar.
+yaml_dq() {
+    printf '%s' "$1" | awk '
+        { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t")
+          out = out (NR > 1 ? "\\n" : "") $0 }
+        END { printf "\"%s\"", out }'
+}
+
+# Append one item (already valid YAML) to a top-level front-matter list. It goes
+# after the last item; `key: []` becomes a list. Fails if the key is missing,
+# because writing nothing and reporting success would look like data.
+append_fm_list_item() {
+    local file="$1" key="$2"
+    FM_ITEM="$3" awk -v k="$key" '
+        function put() { if (!done) { print "  - " ENVIRON["FM_ITEM"]; done = 1 } }
+        /^---$/ { if (f == 1 && on) { put(); printf "%s", held; held = "" } f++; on = 0; print; next }
+        f == 1 && index($0, k ":") == 1 { sub(/\[[[:space:]]*\]/, ""); sub(/[[:space:]]+$/, ""); print; on = 1; next }
+        # Comments and blanks after the items are held back, so the new item
+        # lands above whatever they introduce.
+        on && /^[[:space:]]*(#.*)?$/ { held = held $0 "\n"; next }
+        on && /^[^[:space:]-]/ { put(); printf "%s", held; held = ""; on = 0; print; next }
+        { printf "%s", held; held = ""; print }
+        END { exit !done }' "$file" > "${file}.tmp" || { rm -f "${file}.tmp"; return 1; }
+    mv "${file}.tmp" "$file"
+}
+
+# Projects whose brief names this value case, one directory per line.
+value_projects() {
+    local b
+    for b in "${REPO_ROOT}"/projects/PROJ-*/brief.md; do
+        [ -f "$b" ] || continue
+        [ "$(get_fm_scalar "$b" value_case)" = "$1" ] && dirname "$b"
+    done
+    return 0
+}
+
+# Everything spent on a value case, as "<usd> <minutes>": recorded agent cost in
+# its projects and spikes, plus the case's own other_costs. `null` for a part
+# nobody recorded: an unmetered case has unknown spend, not zero.
+value_spend() {
+    local file="$1" id d f
+    id=$(_get_fm_block_scalar "$file" value id)
+    {
+        fm_list_lines "$file" other_costs
+        {
+            value_projects "$id" | while IFS= read -r d; do
+                find_all_specs "$d"; find_all_patches "$d"
+                find "$d/stages" -type f -name 'STAGE-*.md' 2>/dev/null || true
+            done
+            find_all_spikes | while IFS= read -r f; do
+                [ "$(get_fm_scalar "$f" value_case)" = "$id" ] && printf '%s\n' "$f"
+            done
+        } | while IFS= read -r f; do
+            awk '
+                /^---$/ { if (f++) exit; next }
+                /^[a-zA-Z_]/ { c = ($0 ~ /^(cost|orchestration_cost):/); s = 0 }
+                c && /^  [a-z_]+:/ { s = ($0 ~ /^  sessions:/) }
+                c && s && /estimated_usd:/ { v = $0; sub(/.*estimated_usd:/, "usd:", v); print v }' "$f"
+        done
+    } | awk '
+        { gsub(/"([^"\\]|\\.)*"/, "") }      # free text may say "usd: 5"
+        match($0, /usd:[[:space:]]*[0-9]+(\.[0-9]+)?/)   { v = substr($0, RSTART, RLENGTH); sub(/usd:[[:space:]]*/, "", v); u += v; hu = 1 }
+        match($0, /minutes:[[:space:]]*[0-9]+(\.[0-9]+)?/) { v = substr($0, RSTART, RLENGTH); sub(/minutes:[[:space:]]*/, "", v); m += v; hm = 1 }
+        END { printf "%s %s\n", (hu ? sprintf("%.2f", u) : "null"), (hm ? sprintf("%d", m) : "null") }'
+}
+
+# What stops a value case from being approvable, space-separated. Empty = ready.
+# Each is something the decision needs: without it, "did it work?" has no answer.
+value_gaps() {
+    local f="$1" gaps="" k v
+    for k in hypothesis beneficiary owner; do
+        is_set "$(_get_fm_block_scalar "$f" value "$k")" || gaps="${gaps} value.${k}"
+    done
+    for k in name source; do
+        is_set "$(_get_fm_block_scalar "$f" metric "$k")" || gaps="${gaps} metric.${k}"
+    done
+    v=$(_get_fm_block_scalar "$f" metric target); is_number "$v" || gaps="${gaps} metric.target"
+    v=$(_get_fm_block_scalar "$f" metric decide_by); is_date "$v" || gaps="${gaps} metric.decide_by"
+    v=$(_get_fm_block_scalar "$f" budget cap_usd); is_number "$v" || gaps="${gaps} budget.cap_usd"
+    [ "$(fm_list_count "$f" kill_criteria)" -gt 0 ] || gaps="${gaps} kill_criteria"
+    printf '%s' "${gaps# }"
+}
+is_number() { printf '%s\n' "${1:-}" | awk '/^-?[0-9]+(\.[0-9]+)?$/ { ok = 1 } END { exit !ok }'; }
+is_date() {
+    case "${1:-}" in
+        [0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
 
 # Find the timeline file paired with a spec. Returns empty if none.
 # Usage: find_spec_timeline SPEC-001
