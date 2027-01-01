@@ -4187,6 +4187,77 @@ else
     fail "cost-audit still fails after handback-sync — the delegated-cost path is broken"
 fi
 
+# --- handback-cost: Claude Code's recorded session total (v0.6.64) -----------
+# Reads the last cost-state line of the cycle's own session, and refuses
+# whenever that line can't be the whole session.
+just new-spec "Meter Widget" "$PA_STAGE_ID" >/dev/null 2>&1
+HC_SPEC=$(ls projects/PROJ-001-example-mvp/specs/SPEC-*-meter-widget.md | grep -v timeline | sed -n 1p)
+HC_SPEC_ID=$(basename "$HC_SPEC" | grep -oE 'SPEC-[0-9]+')
+just new-handoff "$HC_SPEC_ID" build >/dev/null 2>&1
+just new-handoff "$HC_SPEC_ID" verify >/dev/null 2>&1
+HCB=$(ls projects/PROJ-001-example-mvp/handoffs/HANDOFF-*-build-meter-widget.md | sed -n 1p)
+HCV=$(ls projects/PROJ-001-example-mvp/handoffs/HANDOFF-*-verify-meter-widget.md | sed -n 1p)
+HCB_ID=$(basename "$HCB" | grep -oE '^HANDOFF-[0-9]+'); HCV_ID=$(basename "$HCV" | grep -oE '^HANDOFF-[0-9]+')
+HC_CC=$(mktemp -d); mkdir -p "$HC_CC/projects/-a-worktree"; HC_T="$HC_CC/projects/-a-worktree"
+hc() { CLAUDE_CONFIG_DIR="$HC_CC" just handback-cost "$@"; }
+# A message whose TEXT mentions the record: its quotes are escaped, so neither
+# pattern may match it.
+hc_msg='{"parentUuid":"x","message":{"model":"claude-opus-5-6","id":"msg_1","content":[{"type":"text","text":"{\"type\":\"cost-state\"} \"type\":\"assistant\" \"usage\":{"}],"usage":{"input_tokens":2,"output_tokens":9}},"type":"assistant"}'
+hc_user='{"type":"user","message":{"role":"user","content":"\"type\":\"assistant\" \"usage\":{"}}'
+hc_old='{"type":"cost-state","sessionId":"s","totalCostUSD":0.5,"totalAPIDuration":1000,"totalToolDuration":1000,"totalDuration":9000000,"modelUsage":{"claude-opus-5-6":{"inputTokens":1,"outputTokens":1,"cacheReadInputTokens":1,"cacheCreationInputTokens":1,"costUSD":0.5}},"hasUnknownModelCost":false}'
+# haiku listed first and with more tokens: agent must follow cost, not order.
+hc_new='{"type":"cost-state","sessionId":"s","totalCostUSD":5.5738,"totalAPIDuration":635358,"totalToolDuration":808146,"totalDuration":69850949,"modelUsage":{"claude-haiku-5-5":{"inputTokens":9000000,"outputTokens":10,"thinkingTokens":5,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":9e-05},"claude-opus-5-6[1m]":{"inputTokens":2392,"outputTokens":81656,"thinkingTokens":20912,"cacheReadInputTokens":7882847,"cacheCreationInputTokens":294097,"cacheCreationEphemeral5mInputTokens":0,"cacheCreationEphemeral1hInputTokens":294097,"webSearchRequests":0,"costUSD":5.57371}},"hasUnknownModelCost":false}'
+printf '%s\n' "$hc_msg" "$hc_old" "$hc_msg" "$hc_new" "$hc_user" > "$HC_T/aaaa-good.jsonl"
+printf '%s\n' "$hc_msg" > "$HC_T/bbbb-live.jsonl"
+printf '%s\n' "$hc_msg" "$hc_new" "$hc_msg" > "$HC_T/cccc-resumed.jsonl"
+printf '%s\n' "$hc_msg" '{"type":"cost-state","totalCostUSD":1,"modelUsage":{"claude-opus-5-6":{"tokensIn":5}}}' > "$HC_T/dddd-format.jsonl"
+printf '%s\n' "$hc_msg" "$(printf '%s' "$hc_new" | sed 's/"hasUnknownModelCost":false/"hasUnknownModelCost":true/')" > "$HC_T/eeee-noprice.jsonl"
+
+hc_before=$(cat "$HCB")
+hc_refuses() {
+    local label=$1 want=$2 out; shift 2
+    if out=$(hc "$@" 2>&1); then fail "handback-cost accepted $label: $out"; fi
+    case "$out" in *"$want"*) pass "handback-cost refuses $label" ;; *) fail "handback-cost on $label gave the wrong reason: $out" ;; esac
+}
+hc_refuses "a session with no record" "no cost-state record" "$HCB_ID" bbbb-live
+hc_refuses "a resumed session" "messages after its last" "$HCB_ID" cccc-resumed
+hc_refuses "a record it can't read" "no readable token counts" "$HCB_ID" dddd-format
+hc_refuses "an unknown session" "No transcript for session" "$HCB_ID" ffff-none
+hc_refuses "an unknown handoff" "Handoff not found" HANDOFF-999 aaaa-good
+hc "$HCB_ID" aaaa-good --dry-run >/dev/null 2>&1 || fail "handback-cost --dry-run failed"
+assert_eq "$(cat "$HCB")" "$hc_before" "handback-cost refusals and --dry-run leave the handoff unchanged"
+hc_rc=0; CLAUDE_CONFIG_DIR="$HC_CC" ./scripts/handback-cost.sh "$HCB_ID" >/dev/null 2>&1 || hc_rc=$?
+assert_eq "$hc_rc" "2" "handback-cost without a session is a usage error (exit 2)"
+
+hc "$HCB_ID" aaaa-good >/dev/null 2>&1 || fail "handback-cost failed on a finished session"
+# 9000010 haiku + 2392 + 294097 + 7882847 + 81656 opus; thinking is part of output.
+assert_contains "$HCB" "^  tokens_total: 17261002 "  "handback-cost sums every model from the LAST record"
+assert_contains "$HCB" "^  estimated_usd: 5.57 "     "handback-cost takes Claude Code's own dollars"
+assert_contains "$HCB" "^  agent: claude-opus-5-6 "  "handback-cost names the model most was spent on"
+assert_contains "$HCB" "^  duration_minutes: 24"     "handback-cost records active minutes, not idle hours"
+hc_refuses "a handback that already has a count" "Pass --force" "$HCB_ID" aaaa-good
+hc "$HCB_ID" aaaa-good --force >/dev/null 2>&1 && pass "handback-cost --force replaces a count" || fail "handback-cost --force failed"
+hc_refuses "one session for two cycles" "already recorded on" "$HCV_ID" aaaa-good
+
+# No price for a model: tokens still count, dollars stay null (path argument).
+hc "$HCV_ID" "$HC_T/eeee-noprice.jsonl" >/dev/null 2>&1 || fail "handback-cost failed on an unpriced model"
+assert_contains "$HCV" "^  estimated_usd: null " "handback-cost leaves dollars null when a model had no price"
+if [ "$HAVE_PY3" = 1 ]; then
+    hc "$HCV_ID" eeee-noprice --force --dry-run --json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["command"]=="handback-cost" and d["data"]["cost.tokens_total"]==17261002 and d["data"]["cost.estimated_usd"] is None and d["data"]["dry_run"] is True, d' \
+        && pass "handback-cost --json honours the contract" || fail "handback-cost --json is wrong"
+fi
+
+# The reader: handback-sync carries it into the spec, and validate knows the basis.
+sed_pa 's/^  status: null.*/  status: completed/' "$HCB"
+sed_pa 's/^  status: null.*/  status: completed/' "$HCV"
+just handback-sync "$HC_SPEC_ID" >/dev/null 2>&1 || fail "handback-sync failed after handback-cost"
+assert_contains "$HC_SPEC" "^      tokens_total: 17261002$" "handback-sync carries the recorded total into the spec"
+assert_eq "$(bash -c 'source scripts/_lib.sh; get_spec_cost_basis "$1"' _ "$HC_SPEC")" "cost-state" "the spec's cost basis reads as cost-state"
+hc_val=$(just validate 2>&1 || true)
+case "$hc_val" in *cost-state*) fail "validate reports cost-state as an undocumented basis: $hc_val" ;; *) pass "validate knows the cost-state basis" ;; esac
+hc_refuses "a handoff that is already synced" "already synced" "$HCB_ID" aaaa-good --force
+rm -rf "$HC_CC"
+
 # --- handback-sync: free-text notes and one-entry-per-cycle (v0.6.40) ---------
 # irradiance harvest 2026-11: a quoted note holding `#` was cut at the `#`
 # (leaving an unterminated quote), a multi-line note was copied one physical

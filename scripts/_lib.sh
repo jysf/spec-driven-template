@@ -1333,7 +1333,7 @@ list_cost_session_bases() {
     ' "$1"
 }
 # The documented bases. An open set: validate reports others, never rejects them.
-SUGGESTED_COST_BASIS=" transcript agent-result slash-cost api-usage estimate "
+SUGGESTED_COST_BASIS=" transcript cost-state agent-result slash-cost api-usage estimate "
 
 # Sum tokens across a STAGE's orchestration_cost.sessions[] — the framing and
 # cross-spec steering spend that has no spec to attach to. Prints an integer

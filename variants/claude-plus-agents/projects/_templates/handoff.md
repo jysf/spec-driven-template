@@ -41,6 +41,10 @@ repo:
 #                   largest output_tokens, include subagents/ (basis: transcript).
 #                   Summing every line over-counts ~2×. `/cost` in the desktop
 #                   Code tab reports context size, not spend.
+#                   If this cycle has a session to itself, you may leave the
+#                   numbers null instead: after the session ends, the
+#                   orchestrator runs `just handback-cost HANDOFF-XXX <session-id>`
+#                   (basis: cost-state).
 #   Claude Code SUB-AGENT (the Agent tool) → you cannot see your own usage.
 #                   Leave tokens_total null and set basis: agent-result. The
 #                   orchestrator copies subagent_tokens from the Agent result
@@ -55,7 +59,7 @@ handback:
   agent: null                      # the model that ACTUALLY ran (message.model) —
                                    #   to_agent above is a prediction from tier_map
   verdict: null                    # verify handoffs: approved | punch-list | rejected
-  basis: null                      # transcript | agent-result | slash-cost | api-usage | estimate
+  basis: null                      # transcript | cost-state | agent-result | slash-cost | api-usage | estimate
   tokens_total: null               # REAL combined count — what cost-audit reads
   estimated_usd: null              # per component at `agent`'s rates (docs/cost-tracking.md "Pricing")
   duration_minutes: null

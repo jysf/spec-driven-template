@@ -45,6 +45,23 @@ Two instances (crustyimg, irradiance) measured their recorded figures against
 the raw transcripts and found every shortcut wrong, mostly by large factors.
 This is the method they converged on. Each rule cites what it fixes.
 
+**Shortcut: Claude Code's own session total.** When a session stops, Claude Code
+appends a `cost-state` line to its transcript with tokens per model, subagents
+included, and the dollars it priced them at. If a cycle had a session to itself,
+run this after that session ends (it needs a handoff, so claude-plus-agents):
+
+```bash
+just handback-cost HANDOFF-007 <session-id>   # fills the handback; then handback-sync
+```
+
+It refuses when there is no record, when messages follow the last one (the
+session is live, or was resumed), or when the session is already on another
+handoff. The format is undocumented and may change. Checked on 21 finished
+sessions (2026-12-31), the main model's record ran 4–38% above the deduplicated
+transcript in tokens and 3–16% in dollars, never below. The likely cause is
+background calls the transcript doesn't log. So it has its own basis,
+`cost-state`. Otherwise measure by hand:
+
 1. **Read the cycle's own transcript.** Claude Code writes one JSONL file per
    session under `~/.claude/projects/<dir>/<session-id>.jsonl`. A session in a
    git worktree has **its own `<dir>`**, and a subagent's transcript sits under
@@ -84,6 +101,7 @@ band mixes them, and an entry without one counts as unrecorded.
 | `basis` | Where the number came from |
 |---|---|
 | `transcript` | the cycle's own transcript, measured as above |
+| `cost-state` | Claude Code's recorded session total, via `just handback-cost` |
 | `agent-result` | `subagent_tokens` from an `Agent` result |
 | `slash-cost` | `/cost` at the end of an interactive session |
 | `api-usage` | the `usage` objects of the API calls, summed |
@@ -99,9 +117,22 @@ prompt or `tier_map` named; irradiance's tier map predicted the build model
 wrong 6 times in 7, and pricing at the wrong model overstated one spec 5×.
 
     estimated_usd = (input × in_rate) + (output × out_rate)
-                  + (cache_read × in_rate × 0.10)
+                  + (cache_read × cache_read_rate)
                   + (cache_creation × in_rate × 1.25)   # 5-minute cache writes
                                                         # (× 2.0 for 1-hour writes)
+
+`cache_read_rate` depends on the model. Until v0.6.64 this file used 0.10× input
+for all of them, which overstated one Opus 5.6 session by 28%:
+
+| Model | Cache read, × input rate |
+|---|---|
+| Fable and Mythos 5.2, 5.1 | 0.025 |
+| Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | 0.05 |
+| other Claude models | 0.10 |
+
+Checked 2026-12-31 against <https://platform.claude.com/docs/en/about-claude/pricing>;
+check there for a newer model. Haiku 5.5 charges 5× on every component of a
+request whose prompt is over 100,000 tokens.
 
 The flat `tokens_total × list rate` rule this file used to give is withdrawn.
 It ignored the cache discount on the 95%+ of tokens that are cache reads, and

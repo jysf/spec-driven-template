@@ -113,12 +113,13 @@ make it stick. Full reference: `docs/cost-tracking.md`.
   cycle"): count each `message.id` once, take its largest `output_tokens`,
   include the worktree's and `subagents/` transcripts, and leave out the
   orchestrator's own. Summing every line over-counts 1.6–2.25×. Record how the
-  number was measured in `basis:` (`transcript` | `agent-result` |
-  `slash-cost` | `api-usage` | `estimate`): those are different quantities,
+  number was measured in `basis:` (`transcript` | `cost-state` |
+  `agent-result` | `slash-cost` | `api-usage` | `estimate`): those are different quantities,
   and `just calibration` will not band them together.
 - **`estimated_usd`** is priced per component at the list rates of the model
   that actually ran (`message.model`, also written to `agent`), with cache
-  reads at 0.10× input. Not `tokens_total` × one rate: on cache-heavy cycles
+  reads at that model's own rate (0.025–0.10× input; `docs/cost-tracking.md`
+  "Pricing"). Not `tokens_total` × one rate: on cache-heavy cycles
   that overstated 2.6–14.7×.
 - **Interfaces:** set `interface:` to `claude-code` | `claude-ai`
   (estimate by length) | `api` (the `usage` object) | `ollama` | `other`.
@@ -340,9 +341,12 @@ own usage, but the orchestrator can, because `subagent_tokens` comes back in the
 `tokens_total: null` and sets `basis: agent-result`. The orchestrator copies
 the figure into the handoff before `handback-sync` (template DEC-016). That is
 transcribing a meter, not estimating. A separate session or another tool still
-fills its own number.
+fills its own number, with one shortcut: when a Claude Code session ran only this
+cycle, the orchestrator can copy the total Claude Code recorded for it, once that
+session has ended (`docs/cost-tracking.md`, "Measuring a cycle").
 
 ```bash
+just handback-cost HANDOFF-007 <session-id>   # optional: fill the handback from the session
 just handback-sync SPEC-042         # transcribe reported cost → cost.sessions
 ```
 

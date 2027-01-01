@@ -122,6 +122,13 @@ archive-patch PATCH_ID:
 new-handoff SPEC_ID CYCLE *FLAGS:
     @./scripts/new-handoff.sh "{{SPEC_ID}}" "{{CYCLE}}" {{FLAGS}}
 
+# Fill a handoff's handback cost from the total Claude Code recorded for the
+# session that ran the cycle. Run it after that session has ended; it refuses a
+# live or resumed one. Then handback-sync carries it into the spec.
+# Usage: just handback-cost HANDOFF-NNN <session-id|transcript.jsonl> [--dry-run] [--force]
+handback-cost HANDOFF_ID SESSION *FLAGS:
+    @./scripts/handback-cost.sh "{{HANDOFF_ID}}" "{{SESSION}}" {{FLAGS}}
+
 # Transcribe agent-reported cost from a spec's handoffs into its cost.sessions.
 # The orchestrator never estimates: the agent that ran the cycle self-reports in
 # its handback: block and this copies it across. Idempotent (stamps synced_at).

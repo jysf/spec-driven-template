@@ -12,7 +12,7 @@ Append your cycle's entry to the spec front-matter `cost.sessions` with:
   - cycle: <build|verify>
     agent: <the model/tool you ran as>
     interface: <claude-code | api | ollama | other>
-    basis: <transcript | agent-result | slash-cost | api-usage | estimate>
+    basis: <transcript | cost-state | agent-result | slash-cost | api-usage | estimate>
     tokens_total: <REAL number from your interface>   # /cost, the API usage
     estimated_usd: <REAL estimate>                     # object, or your tool's
     duration_minutes: <REAL minutes>                   # cost report
@@ -32,7 +32,7 @@ in the handoff's `## Completion` block so the ship step can record it.
 Confirm each metered cycle (build, verify) has a real tokens_total and a basis
 (`just handback-sync` copies both from the handoff). estimated_usd is priced
 per component at the list rates of the model that actually ran, cache reads at
-0.10× input and cache writes at 1.25× (5-minute) or 2× (1-hour); see
+that model's rate (0.025–0.10× input) and cache writes at 1.25× (5-minute) or 2× (1-hour); see
 docs/cost-tracking.md "Pricing". Not tokens_total × one rate: that overstated
 2.6–14.7× on cache-heavy cycles.
 Leave design/ship (main-loop) numerics null with a

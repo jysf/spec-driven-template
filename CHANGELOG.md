@@ -2,6 +2,26 @@
 
 All notable changes to this template. One entry per fix; newest at top.
 
+## 2026-12-31 — handback-cost reads Claude Code's session total; cache-read rates fixed (v0.6.64)
+
+- **`just handback-cost HANDOFF-NNN <session-id>`** (new) fills a handback's
+  `agent`, `basis`, `tokens_total`, `estimated_usd` and `duration_minutes` from
+  the last `cost-state` record in that session's transcript, and puts the
+  session id in an empty `notes`. `handback-sync` is unchanged and carries them
+  into the spec. No message parsing and no price table.
+- **It refuses rather than guesses:** no record, messages after the last record
+  (live or resumed), no readable tokens, a handback that already has a count
+  (`--force` replaces it) or is synced, or a session already on another handoff.
+  The record's format is undocumented, so a format change should fail loudly.
+- **New basis `cost-state`.** On 21 finished sessions the main model's record
+  was 4–38% above the deduplicated transcript in tokens and 3–16% in dollars,
+  so the two are not labelled the same. `validate` accepts it and `calibration`
+  groups by it.
+- **Cache reads are no longer priced at a flat 0.10× input.** The rate is 0.05×
+  on Opus and Sonnet 5.5/5.6 and 0.025× on Fable 5.1/5.2. The old rule
+  overstated one Opus 5.6 session by 28% ($7.15 against $5.57). Figures already
+  recorded under it for those models are too high. Both variants' docs change.
+
 ## 2026-12-28 — template-update manages docs/decisions/ and reports unmanaged changes (v0.6.63)
 
 Two gaps found while updating plumb-000 from 0.6.56 to 0.6.62
